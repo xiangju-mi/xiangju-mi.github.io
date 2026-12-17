@@ -1,0 +1,78 @@
+.gesture-study{
+  --wave-blue:#245683;--wave-rust:#a45b33;--wave-slate:#50616b;--wave-grid:#c1cace;
+  width:min(100%,960px);margin-inline:auto;container-type:inline-size;
+  color:var(--ink);font:450 16px/1.4 var(--sans);font-variant-numeric:tabular-nums;
+}
+.gesture-study svg{width:100%;height:auto;display:block;stroke:none;fill:none}
+.gesture-study .wave-view{display:grid;grid-template-columns:42fr 54fr;gap:4%;align-items:center}
+.gesture-study .wave-scene{position:relative;width:min(100%,400px);justify-self:center}
+.gesture-study .wave-model{aspect-ratio:1;stroke-linecap:butt;stroke-linejoin:miter}
+.gesture-study .wave-floor{fill:none;stroke:#8c9ca5;stroke-width:.58;opacity:.44}
+.gesture-study .wave-path{fill:none;stroke:var(--wave-blue);stroke-width:1.65;stroke-linecap:round;stroke-dasharray:2 4}
+.gesture-study .wave-dots{stroke:var(--paper);stroke-width:1.9}
+.gesture-study .wave-shoulder{fill:var(--wave-blue)}
+.gesture-study .wave-elbow{fill:var(--wave-rust)}
+.gesture-study .wave-tip{fill:var(--paper);stroke:#212a30;stroke-width:2}
+.gesture-study .wave-scene:not(.wave-ready) .wave-dots{display:none}
+.gesture-study .wave-reload{
+  position:absolute;top:48%;left:50%;transform:translate(-50%,-50%);
+  font-size:15px;color:var(--wave-blue);min-height:44px;text-decoration:underline;text-underline-offset:4px;
+}
+.gesture-study .wave-readout{min-width:0}
+.gesture-study .wave-values{
+  display:flex;justify-content:space-between;align-items:baseline;margin:0 4% 18px 5%;text-align:left;
+  font:500 clamp(13px,1.75cqw,16px)/1.5 var(--sans);font-variant-numeric:tabular-nums;
+}
+.gesture-study .wave-values dt{display:flex;align-items:center;gap:7px;white-space:nowrap;color:var(--wave-slate)}
+.gesture-study .wave-values dt::before{content:"";width:9px;height:9px;flex:none;border-radius:50%;background:var(--wave-blue)}
+.gesture-study .wave-values div:nth-child(2) dt::before{border-radius:1px;background:var(--wave-rust)}
+.gesture-study .wave-values div:nth-child(3) dt::before{border:2px solid #212a30;background:transparent}
+.gesture-study .wave-values dd{
+  margin:4px 0 0;white-space:nowrap;
+  font:550 clamp(20px,3.35cqw,32px)/1.2 var(--sans);font-variant-numeric:tabular-nums;letter-spacing:-.04em
+}
+.gesture-study .wave-values div:first-child dd{color:var(--wave-blue)}
+.gesture-study .wave-values div:nth-child(2) dd{color:var(--wave-rust)}
+.gesture-study .wave-chart{height:clamp(154px,21cqw,200px);cursor:ew-resize;pointer-events:auto;touch-action:pan-y pinch-zoom;user-select:none}
+.gesture-study .wave-chart *{pointer-events:none}
+.gesture-study .wave-chart text{fill:var(--wave-slate);font:450 14px var(--sans);font-variant-numeric:tabular-nums}
+.gesture-study .wave-steps{
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:min(92%,790px);margin:12px auto 0;
+  border-block:1px solid var(--line)
+}
+.gesture-study .wave-steps button{
+  display:flex;align-items:center;justify-content:center;gap:9px;min-height:58px;position:relative;
+  color:var(--muted);font:530 16px/1.4 var(--sans);white-space:nowrap;
+}
+.gesture-study .wave-steps small{font:450 14px/1.4 var(--sans);font-variant-numeric:tabular-nums}
+.gesture-study .wave-steps [aria-checked=true]{color:var(--wave-blue);font-weight:680}
+.gesture-study .wave-steps [aria-checked=true]::before{
+  content:"";position:absolute;inset:auto 12% -1px;height:3px;background:var(--wave-blue);border-radius:1px
+}
+.gesture-study .wave-steps button:focus-visible{outline-offset:-4px;border-radius:4px}
+@media(hover:hover){.gesture-study .wave-steps button:hover{color:var(--wave-blue);background:#2456830a}}
+@container(max-width:740px){
+  .gesture-study .wave-steps{width:100%;margin-top:16px}
+  .gesture-study .wave-steps button{flex-direction:column;gap:2px;min-height:64px}
+  .gesture-study .wave-values{margin:0 0 10px}
+  .gesture-study .wave-values dt{gap:4px}
+  .gesture-study .wave-chart text{font-size:13px}
+}
+@container(max-width:605px){
+  .gesture-study .wave-view{display:flex;align-items:center;flex-direction:column;gap:6px}
+  .gesture-study .wave-scene{max-width:300px}
+  .gesture-study .wave-readout{width:min(100%,460px)}
+  .gesture-study .wave-values{margin:0 2% 6px}
+  .gesture-study .wave-values dd{font-size:clamp(19px,6.2cqw,25px);margin-top:2px}
+  .gesture-study .wave-values dt{font-size:clamp(13px,4cqw,15px)}
+  .gesture-study .wave-chart{height:clamp(135px,41cqw,170px)}
+  .gesture-study .wave-steps{width:min(100%,460px);margin-top:8px}
+  .gesture-study .wave-steps button{font-size:15px}
+  .gesture-study .wave-steps small{font-size:13px}
+}
+@container(max-width:328px){
+  .gesture-study .wave-values{margin-inline:0}
+  .gesture-study .wave-values dt{gap:3px}
+  .gesture-study .wave-values dt::before{width:8px;height:8px}
+  .gesture-study .wave-steps button{font-size:14px}
+}

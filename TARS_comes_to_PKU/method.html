@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fdfaf4">
+  <meta name="description" content="从手机拍摄的北大二教到可交互的物理仿真。我们重建楼梯与门，为四柱机器人设计关节和参考动作，将两位专家的动作蒸馏到一个全身策略，让 TARS 走进 314 教室。">
+  <title>TARS comes to PKU · 技术报告</title>
+  <link rel="icon" type="image/svg+xml" href="media/mark.svg">
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="method.css">
+  <script src="site.js" defer fetchpriority="high"></script>
+  <script src="method.js" defer fetchpriority="high"></script>
+  <link rel="preload" href="fonts/playfair-display.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/stix-serif.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/playfair-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/paper.woff2" as="font" type="font/woff2" crossorigin>
+
+</head>
+<body>
+<svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <symbol id="up-right" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+ <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></symbol>
+ <symbol id="play-tri" viewBox="0 0 24 24"><path d="M6 3.8v16.4L20 12Z" fill="currentColor" stroke="currentColor" stroke-linejoin="round"/></symbol>
+ <symbol id="pause-bars" viewBox="0 0 24 24"><path d="M8 4v16m8-16v16" stroke-width="3.5"/></symbol>
+ <symbol id="chev" viewBox="0 0 24 24"><path d="m8.5 5 7 7-7 7"/></symbol>
+ <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+ <symbol id="wide" viewBox="0 0 24 24"><path d="M3 9V3h6M15 3h6v6M3 15v6h6m6 0h6v-6"/></symbol>
+ <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+</svg>
+<a class="skip" href="#summary" data-en="Skip to article">跳至正文</a>
+<main class="doc" id="summary">
+  <header class="masthead">
+    <div class="running">
+      <a href="./" data-local class="return" data-en="Project home">项目主页</a>
+      <div><a href="play/" data-en="Simulation">交互仿真</a><button id="lang" type="button" lang="en">EN</button></div>
+    </div>
+    <h1 id="paper-title">
+      <span class="wordmark" lang="en">TARS <i>comes to</i> PKU</span>
+      <span class="subject" data-en="3D Reconstruction and Robust Control of a Four-Column Robot">实景三维重建与四柱机器人的鲁棒控制</span>
+    </h1>
+    <div class="paper-links">
+      <a href="report.pdf" class="pdf" download><svg><use href="#download"/></svg><span data-en="Technical report">技术报告 PDF</span></a>
+      <a href="#survey" data-en="Scene">重建</a>
+      <a href="#motion" data-en="Motion">动作</a>
+      <a href="#training" data-en="Experts">专家训练</a>
+      <a href="#integration" data-en="Distillation">蒸馏</a>
+      <a href="#experience" data-en="Live demo">交互演示</a>
+    </div>
+  </header>
+  <nav aria-label="报告目录" data-en-label="Contents" class="contents">
+    <b><span data-en="Contents">目录</span></b>
+    <div>
+      <a href="#summary" data-en="Abstract">摘要</a>
+      <a href="#task" data-en="Introduction">引言</a>
+      <a href="#survey" data-en="3D Reconstruction">三维重建</a>
+      <a href="#comparison" class="nested" data-en="View synthesis">实拍与渲染</a>
+      <a href="#motion" data-en="Motion References">参考动作生成</a>
+      <a href="#body" class="nested" data-en="Robot model">四柱与关节</a>
+      <a href="#roll-reference" class="nested" data-en="Forward roll">前翻轨迹</a>
+      <a href="#training" data-en="Expert Training">专家策略训练</a>
+      <a href="#rewards" class="nested" data-en="Tracking rewards">跟踪奖励</a>
+      <a href="#ppo" class="nested" data-en="Advantage and PPO">优势与 PPO</a>
+      <a href="#observation" class="nested" data-en="Policy inputs">策略输入</a>
+      <a href="#experts-diagram" class="nested" data-en="The two experts">两位专家</a>
+      <a href="#integration" data-en="Skill Distillation">多技能蒸馏</a>
+      <a href="#objective" class="nested" data-en="Skill integration">技能融合</a>
+      <a href="#terrain" class="nested" data-en="Terrain adaptation">地形适应</a>
+      <a href="#stride" class="nested" data-en="Brisk walking">快走修正</a>
+      <a href="#skills" data-en="Skill control">动作与控制</a>
+      <a href="#deploy" data-en="Deployment">浏览器部署</a>
+      <a href="#route" class="nested" data-en="Route to 314">通往 314</a>
+      <a href="#limits" data-en="Limitations">讨论与局限</a>
+      <a href="#reward-details" data-en="Reward terms">奖励明细</a>
+      <a href="#references" data-en="References">参考文献</a>
+      <a href="#experience" data-en="Live demo">交互演示</a>
+    </div>
+  </nav>
+  <div class="abstract" id="abstract">
+    <h2 data-en="Abstract">摘要</h2>
+    <p id="abstract-body"><span data-en="Could TARS, the four-column robot in Interstellar, find its way into a classroom on a real campus? We reconstruct Peking University’s No. 2 Teaching Building from a phone video. We combine image projection with local 3D Gaussians and use the same geometry for rendering, terrain sensing and contact. We articulate the four columns with 20 actuated joints, train separate experts for locomotion and expressive motion, and distill their behavior into one whole-body policy, ">《星际穿越》里的 TARS 能否沿着真实校园里的路，自己走进一间教室？我们从手机视频重建北京大学第二教学楼，用实拍投影和局部三维高斯还原外观，让渲染、地形感知和物理接触共享同一套几何。针对四柱构型，我们设计了 20 个驱动关节，分别训练行走与表现动作两位专家，再将它们的行为蒸馏到同一个全身策略 </span><code class="actor-name" translate="no">ours_tars_policy</code><span data-en=". In simulation, this policy works with navigation and contact controllers to take TARS from the west path up 62 steps and through the door of Room 314."> 中。配合导航与接触控制，TARS 在仿真中从西侧步道出发，登上 62 级台阶，推门进入 314 教室。</span></p>
+  </div>
+    <figure class="method-head" id="system-diagram" data-diagram="system">
+      <button class="plate-view" type="button" aria-haspopup="dialog" aria-label="查看大图，从实拍到自主通行" data-en-label="View full figure, From video to traversal">
+        <picture>
+          <source type="image/svg+xml" media="(max-width:740px)" width="354" height="760" srcset="media/system-small.svg">
+          <img id="system-figure" src="media/system.svg" width="1120" height="560" fetchpriority="high" alt="手机实拍与四柱模型分别提供场景和动作，控制器读取地形高度，驱动 TARS 走入二教。" data-en-alt="A phone recording supplies the scene. A jointed robot and motion references supply the controller, which senses local heights in the simulation.">
+        </picture>
+      </button>
+      <figcaption><span class="fig-id" data-en="Fig. 1">图 1</span> <span data-en="From video to traversal. Scene reconstruction and motion learning meet in the same geometry. Each tread determines both the height the controller senses and where the foot lands.">从实拍到通行。建筑重建与动作学习通过接触几何相连。每一级踏面既决定策略感知的高度，也决定脚在哪里落地。</span></figcaption>
+    </figure>
+  <section id="task">
+    <h2 data-en="Introduction">引言</h2>
+    <p id="motivation"><span data-en="The person filming stopped outside Room 314. We placed the robot’s goal on the other side of the door. A photograph of the closed door projected onto a wall might look convincing from the corridor. As soon as an outer column touches it, the door must swing on its hinges and reveal enough space for the body to pass.">拍摄者走到 314 教室门口，停了下来。我们给 TARS 的目标却在门后。如果把视频中的门完整地贴在墙上，从走廊望去，它可以和实景十分相似。一旦机器人伸出外柱，门就必须绕着铰链转动，露出可供机身通过的空间。</span></p>
+    <p id="question"><span data-en="The four columns pose a second problem. An outer column rises like an arm in a greeting, plants on the ground for a crutch step and reaches forward to push the door. As contacts change, which motions can share a policy and which need dedicated feedback? We test these choices along the route from the path to the classroom.">四柱机身又带来一个控制问题。问候时像手臂一样抬起的外柱，撑行时要支在地面上，到了门前还要伸出去推门。接触方式改变时，哪些动作可以共用策略，哪些需要专门的反馈？我们把这条从步道通往教室的路线作为检验。</span></p>
+  </section>
+  <section id="survey">
+    <h2 class="method-chapter" data-en="3D Reconstruction">三维重建</h2>
+    <p id="scene-motivation"><span data-en="A single walk up the stairs gives us two different problems. A reflection of a window moves across the stone as the camera turns. For the next step, the controller needs the height and edge of the tread. We register appearance and contact geometry in a common metric frame.">从同一段上楼视频里，我们需要恢复两种信息。站在楼梯下，能看见窗框的倒影沿石材表面移动。迈出下一步时，控制器关心的是踏面的高度和边缘的位置。我们把这两类信息配准到同一套以米为单位的建筑坐标中。</span></p>
+    <figure class="method-head" id="pipeline-diagram" data-diagram="pipeline">
+      <button class="plate-view" type="button" aria-haspopup="dialog" aria-label="查看大图，重建外观与地形" data-en-label="View full figure, Reconstructing appearance and terrain">
+        <picture>
+          <source type="image/svg+xml" media="(max-width:740px)" width="354" height="548" srcset="media/pipeline-small.svg">
+          <img id="figure" src="media/pipeline.svg" width="960" height="320" loading="lazy" alt="从实拍帧标定相机，融合实拍投影与局部高斯，按深度合成机器人与背景。" data-en-alt="A calibrated phone camera projects onto the mesh. Local splats and the moving robot are composited by depth.">
+        </picture>
+      </button>
+      <figcaption><span class="fig-id" data-en="Fig. 2">图 2</span> <span data-en="Image formation at the west entrance. A calibrated camera projects a frame onto the building. The composite at right is rendered from a different viewpoint.">西门门廊的成像过程。标定后的相机将照片投向建筑表面。右图是从另一个视点合成的画面。</span></figcaption>
+    </figure>
+    <h3 id="render" data-en="Image projection and 3D Gaussians">实拍投影与三维高斯</h3>
+    <p id="registration"><span data-en="We select keyframes along the path, entrance and stairs, then recover camera motion with COLMAP">我们沿步道、门廊和楼梯选取关键帧，用 COLMAP 恢复相机轨迹</span> <a class="cite" href="#ref-1">[1]</a><span data-en=". Inside, similar doors and windows repeat along the corridor. We constrain camera poses with identifiable landmarks, floor elevations and motion between adjacent frames.">。进入楼内后，长廊中相似的门和窗容易混淆。我们用可辨认的地标、楼层标高和相邻帧之间的运动约束相机位置。</span></p>
+    <p id="compositing"><span data-en="Along the route, we combine projected photographs">沿拍摄路径，我们把外观分成实拍投影</span> <a class="cite" href="#ref-2">[2]</a><span data-en=" with local 3D Gaussians">与局部三维高斯</span> <a class="cite" href="#ref-3">[3]</a><span data-en=". Each Gaussian projects to an ellipse in the image. Sorting the ellipses by depth and compositing their colors and opacities along each ray gives views of fine details such as the edges of curtains and reflections on glass.">两部分。渲染时，每个高斯在画面上投成一个椭圆。按深度排序后，沿视线依次混合颜色和透明度，就能从新视角看到门帘边缘与玻璃反射。</span></p>
+    <p id="projection"><span data-en="For walls and treads, we project photographs onto the mesh. We use gsplat to render expected depth at each source camera offline">墙面与台阶主要采用实拍投影。我们用 gsplat 离线渲染各机位的期望深度</span> <a class="cite" href="#ref-4">[4]</a><span data-en=". When projecting a mesh point back into an image, we downweight views whose depths disagree. We blend up to three views based on angle and distance from the image boundary. Local Gaussians and the robot share a depth buffer for occlusion.">。把网格上的点投回实拍帧时，深度偏差越大，给这幅图像的权重就越低。最后根据视角与画面边界混合至多三个机位的纹理，并让局部高斯与机身共享深度缓冲，以处理遮挡。</span></p>
+    <div class="supplement">
+    <h3 id="comparison" data-en="Registered camera views">同机位图像对照</h3>
+    <figure id="camera-pairs">
+      <div class="survey">
+        <div class="plates">
+          <div class="compare" style="--split:50%">
+            <img src="media/west-model.webp" loading="lazy" width="540" height="960" alt="" id="model">
+            <img src="media/west-phone.webp" loading="lazy" width="540" height="960" alt="" id="phone">
+            <div class="plate-label left" data-en="Video frame">实拍帧</div>
+            <div class="plate-label right">3DGS</div>
+            <div class="divider"><span><svg class="back"><use href="#chev"/></svg><svg><use href="#chev"/></svg></span></div>
+            <input type="range" id="compare" min="0" max="100" value="50" aria-label="实拍帧占比" data-en-label="Phone photograph share">
+          </div>
+        </div>
+        <div class="survey-text">
+          <h3 id="view-title">西侧立面</h3>
+          <p class="caption" id="view-caption">细枝与玻璃幕墙重叠处，重建图像的高频细节有所损失。</p>
+          <div class="places" role="group" aria-label="查看机位" data-en-label="Camera views">
+            <button type="button" data-plate="west" aria-current="true"><img loading="lazy" src="media/west-phone.webp" alt=""><span data-en="West facade">西侧立面</span><time>00:22</time></button>
+            <button type="button" data-plate="porch"><img loading="lazy" src="media/porch-phone.webp" alt=""><span data-en="Entrance">西门门廊</span><time>01:37</time></button>
+            <button type="button" data-plate="window"><img loading="lazy" src="media/window-phone.webp" alt=""><span data-en="Atrium window">中庭窗景</span><time>01:52</time></button>
+            <button type="button" data-plate="gallery"><img loading="lazy" src="media/gallery-phone.webp" alt=""><span data-en="Gallery">三层展廊</span><time>02:49</time></button>
+          </div>
+          <a class="text-link" href="play/photo-viewer/"><span data-en="Explore all seven reconstructed scenes">浏览七段实拍三维场景</span><svg><use href="#up-right"/></svg></a>
+        </div>
+      </div>
+      <figcaption><span class="fig-id" data-en="Fig. 3">图 3</span> <span data-en="Video frame and Gaussian rendering from the same camera. Choose a view and drag the divider to inspect window frames, branches and doorways.">同一机位的实拍帧与高斯渲染。切换机位，拖动分界线查看窗框、树枝和门洞。</span></figcaption>
+    </figure>
+    <h3 id="layers" data-en="Rendering layers from a fixed view">固定视角的分层渲染</h3>
+    <figure id="layers-plate">
+    <div class="stages">
+        <div class="stage-view">
+          <img id="pass-image" width="1280" height="780" loading="lazy" src="media/stage-portal-composite.webp" alt="西门门廊合成">
+          <div class="stage-tabs" role="group" aria-label="对比不同地点" data-en-label="Compare locations">
+            <button type="button" data-sample="portal" aria-current="true" data-en="Entrance">门廊</button>
+            <button type="button" data-sample="atrium" data-en="Atrium">中庭</button>
+            <button type="button" data-sample="stairs" data-en="Stairs">折返梯</button>
+            <button type="button" data-sample="gallery" data-en="Gallery">展廊</button>
+          </div>
+        </div>
+        <div class="pass-picker">
+          <div class="passes" role="group" aria-label="启用渲染层" data-en-label="Rendering stage">
+            <button type="button" data-layer="native"><span data-en="Mesh">基础网格</span></button>
+            <button type="button" data-layer="projection"><span data-en="Projection">实拍投影</span></button>
+            <button type="button" data-layer="composite" aria-current="true"><span data-en="3DGS">局部高斯</span></button>
+          </div>
+          <p class="pass-info" id="pass-info" aria-live="polite"></p>
+        </div>
+      </div>
+      <figcaption><span class="fig-id" data-en="Fig. 4">图 4</span> <span data-en="Three rendering passes for one camera and one robot pose. Image projection and local Gaussians are added in sequence.">同一时刻的三个渲染阶段。镜头和机器人保持不动，依次加入实拍投影和局部高斯。</span></figcaption>
+    </figure>
+    <p class="outgoing"><a href="play/real-route/" data-en="Compare the 3D reconstruction with simulation ↗">沿途三维重建与仿真对照 ↗</a></p>
+    </div>
+  </section>
+  <section id="motion">
+    <h2 class="method-chapter" data-en="Motion Reference Generation">参考动作生成</h2>
+    <h3 id="body" data-en="Articulating four columns">为四根长柱设计关节</h3>
+    <p id="shells"><span data-en="We begin with the silhouette of TARS at rest in Interstellar. The screen, metal panels and seams move with the four columns. As a leg bends, the overlapping panels of its inner column slide with the distance between the top pivot and the ankle, covering the gap between segments.">我们从电影里 TARS 收拢时的轮廓出发，先搭出四根并排的长柱。机身正面的显示屏、金属面板和接缝随各段一起运动。步行时，内柱的套筒根据顶部转轴与踝部的距离滑动，在腿部弯曲时仍能遮住关节之间的空隙。</span></p>
+    <figure class="method-head" id="anatomy-diagram" data-diagram="anatomy">
+      <button class="plate-view" type="button" aria-haspopup="dialog" aria-label="查看大图，四柱机身与关节" data-en-label="View full figure, Four columns and their joints">
+        <picture>
+          <source type="image/svg+xml" media="(max-width:740px)" width="354" height="590" srcset="media/anatomy-small.svg">
+          <img id="anatomy-figure" src="media/anatomy.svg" width="960" height="500" loading="lazy" alt="四根金属柱与展开的运动链。内柱每条腿六个关节，外柱每条臂四个关节。" data-en-alt="Four metal columns and an exploded view of the kinematic chains. Each leg has six joints and each arm has four.">
+        </picture>
+      </button>
+      <figcaption><span class="fig-id" data-en="Fig. 5">图 5</span> <span data-en="Zero joint angles at left and an exploded walking pose at right. The inner legs are blue and the outer arms are ochre. We separate the columns to expose the axes.">左为关节归零的模型，右为行走一帧的分解图。蓝色表示内柱，赭色表示外柱，各柱横向错开以露出转轴。</span></figcaption>
+    </figure>
+    <h3 id="links-body" data-en="The kinematic chains">外壳之下的运动链</h3>
+    <p id="joints"><span data-en="In MuJoCo">在 MuJoCo 中</span> <a class="cite" href="#ref-5">[5]</a><span data-en=", we model a floating base and four articulated chains with a total mass of 81.4 kg. Each inner column has three hip axes, one knee axis and two ankle axes to position and orient the foot. Each outer column has three shoulder axes and one elbow axis to lift the arm or plant it on the ground. These chains give 20 actuated joints. The sliding panels follow the joint configuration without separate linear actuators.">，机身是一个浮动基座，整机质量为 81.4 千克。每根内柱有髋部三轴、膝部一轴和踝部两轴，可以独立调整落脚位置和足底方向。每根外柱有肩部三轴和肘部一轴，既能侧举，也能向下撑地。全身共有 20 个驱动关节。外壳的滑动由关节姿态决定，无需额外的直线驱动器。</span></p>
+    <p id="kinematics"><span data-en="At zero joint angles, the knee axis lies 112 mm behind the hip–ankle line. From 0° to about 32° of knee flexion, the hip–ankle distance grows from 77.0 to 80.2 cm before decreasing. Two knee angles can therefore produce the same span. We specify the pose of the sole in world coordinates and solve for a configuration within the joint limits.">关节归零时，膝轴位于髋踝连线后方 112 毫米。膝盖从 0° 弯到约 32°，髋踝距离先从 77.0 厘米增至 80.2 厘米，继续屈膝才开始缩短。因此，同一髋踝距离可能对应两个膝角。我们先指定足底在世界坐标中的位置和朝向，再结合关节限位求解姿态。</span></p>
+    <h3 id="source-motion" data-en="Retargeting a contact sequence">以接触顺序为约束的动作重定向</h3>
+    <p id="motion-data"><span data-en="We step through clips from Interstellar and examine production stills to see how the four columns separate and close. Special effects supervisor Scott Fisher describes a gait in which the robot plants the outer pair like crutches and swings the inner pair through. We turn that description into a contact schedule, keeping both tips on the ground until the feet land, and solve for poses within the joint limits of our model">我们逐帧查看《星际穿越》片段，对照剧照，观察四根柱子如何错开、合拢。机械特效主管 Scott Fisher 描述了一种撑行方式，两根外柱像拐杖一样撑住身体，中间两柱从其间摆过。我们把它编排成一组接触事件，指定双脚落地后外柱才离地，再根据模型的关节位置与活动范围求解各段姿态</span> <a class="cite" href="#ref-6">[6]</a><span data-en=".">。</span></p>
+    <figure id="contact-strip" class="chart-block">
+      <div class="contact-strip">
+        <div><img src="media/load-1.webp" alt="" loading="lazy" width="464" height="560"><span data-en="Swing forward">外柱前摆</span></div>
+        <div><img src="media/load-2.webp" alt="" loading="lazy" width="464" height="560"><span data-en="Plant">柱端触地</span></div>
+        <div><img src="media/load-3.webp" alt="" loading="lazy" width="464" height="560"><span data-en="Swing through">中柱摆过</span></div>
+        <div><img src="media/load-4.webp" alt="" loading="lazy" width="464" height="560"><span data-en="Land">双足落地</span></div>
+      </div>
+      <figcaption><span class="fig-id" data-en="Fig. 6">图 6</span> <span data-en="Four moments from a simulated crutch step at PKU. The film informs the shape and sequence of the motion. Joint angles come from the robot model.">撑行的四个时刻。画面取自二教仿真。影片为动作设计提供形态与时序线索，关节角来自模型求解。</span></figcaption>
+    </figure>
+    <h3 id="wave-reference" data-en="Why a wave involves the legs">一次挥手如何牵动全身</h3>
+    <p id="gesture"><span data-en="We author the campus gestures separately. In a 4.2-second greeting, the right elbow folds, the shoulder lifts, and the arm sweeps overhead before returning to the side. Raising a whole column shifts the center of mass. We turn the torso slightly, move the target center of mass 14 mm to the left, and solve inverse kinematics while holding both feet fixed in position and orientation">校园手势由我们单独编排。以 4.2 秒的原地挥手为例，右肘先屈曲，肩部随即侧举，手臂在高处摆动后落回。抬起一整根长柱会让重心偏向一侧。我们让躯干略微转动，将目标质心向左移 14 毫米，再以双脚的位置和朝向为约束做逆运动学求解</span> <a class="cite" href="#ref-7">[7]</a><span data-en=".">。</span></p>
+    <figure class="method-head" id="retarget-diagram" data-diagram="retarget">
+      <button class="plate-view" type="button" aria-haspopup="dialog" aria-label="查看大图，挥手动作重定向" data-en-label="View full figure, Retargeting the wave">
+        <picture>
+          <source type="image/svg+xml" media="(max-width:740px)" width="354" height="620" srcset="media/retarget-small.svg">
+          <img id="retarget-figure" src="media/retarget.svg" width="960" height="542" loading="lazy" alt="三个连续动作的包络生成肩肘曲线，四个姿态显示右外柱尖端的路径。" data-en-alt="Three overlapping envelopes drive the shoulder and elbow. Four reference poses trace the tip of the right column.">
+        </picture>
+      </button>
+      <figcaption><span class="fig-id" data-en="Fig. 7">图 7</span> <span data-en="From timing to a whole-body reference. The curves determine the upper-body pose while the legs keep the feet planted. Dots mark the tip positions obtained by forward kinematics.">从动作节奏到全身参考。肩肘曲线给出上肢姿态，腿部关节随之调整，保持双足固定。圆点标出由正向运动学得到的柱端位置。</span></figcaption>
+    </figure>
+    <p id="reference-table"><span data-en="We use forward kinematics to compute the column tips and store whole-body poses and velocities at 50 Hz. During training, progress through the gesture sets the target pose">我们用正向运动学计算柱端位置，把全身姿态和速度按 50 Hz 存成参考序列。训练时根据动作进度取出目标姿态</span> <a class="cite" href="#ref-8">[8]</a><span data-en=". A trial can begin with the elbow bent or the arm already raised, and the same gesture can run at different speeds.">。同一个挥手可以从屈肘或抬臂开始，也可以快一些或慢一些。</span></p>
+    <p class="outgoing"><a href="./#gesture" data-local><span data-en="Explore the wave trajectory">沿曲线查看挥手姿态</span> ↗</a></p>
+    <h3 id="roll-reference" data-en="Tracking a forward roll">前翻中的轨迹跟踪</h3>
+    <p id="roll-plan"><span data-en="In a forward roll, support shifts from the feet to the shoulders and back, then returns to the feet. Early shoulder contact changes the rotation rate through the second half of the roll. We parameterize hip, knee, ankle, shoulder and elbow commands with splines, search for a full rotation on level ground and simulate the resulting poses and velocities.">前翻时，支点从双脚转移到肩背，再回到双脚。肩部稍早触地就会改变后半圈的转速。我们用样条曲线描述髋、膝、踝、肩和肘的运动，在平地仿真中搜索能完成整圈翻转的关节指令，再用动力学仿真求出每一拍的机身姿态、关节角和速度。</span></p>
+    <figure class="method-head" id="rollref-diagram" data-diagram="rollref">
+      <button class="plate-view" type="button" aria-haspopup="dialog" aria-label="查看大图，前翻轨迹与反馈" data-en-label="View full figure, Forward roll and feedback">
+        <picture>
+          <source type="image/svg+xml" media="(max-width:740px)" width="354" height="464" srcset="media/rollref-small.svg">
+          <img id="rollref-figure" src="media/rollref.svg" width="960" height="396" loading="lazy" alt="前翻参考姿态与累计转角，另图给出同一拍仿真角度相对参考的偏差。" data-en-alt="Nominal poses and accumulated pitch through a roll, with the difference between simulated and nominal pitch at each step.">
+        </picture>
+      </button>
+      <figcaption><span class="fig-id" data-en="Fig. 8">图 8</span> <span data-en="Blue shows the reference angle and ochre the simulated angle minus the reference. The largest absolute error in this level-ground trial was 4.93° at 0.82 s.">蓝线为前翻参考角，赭线为实测角减去参考角。这次平地仿真中的最大绝对误差为 4.93°，出现在第 0.82 秒。</span></figcaption>
+    </figure>
+    <p id="roll-feedback"><span data-en="We linearize the dynamics along the trajectory, solve backward for time-varying feedback gains and refine the feedforward commands to account for contact and slip. Every 20 ms the controller corrects joint targets using pose and velocity errors. The wave reference scores actions during training. The roll controller tracks its reference directly at run time.">我们沿参考轨迹将动力学局部线性化，从末帧向前递推各时刻的反馈增益，再针对接触和打滑调整前馈指令。控制器每隔 20 毫秒根据姿态和速度偏差修正关节目标。挥手参考用于训练时评分，前翻参考则保留到部署时，供控制器逐拍跟踪。</span></p>
+  </section>
+  <section id="training">
+    <h2 class="method-chapter" data-en="Expert Policy Training">专家策略训练</h2>
+    <p id="actor"><span data-en="TARS raises its right arm to greet someone. At the door, both feet should stay planted. In the corridor, they must keep alternating support as the robot walks. The same arm motion calls for two different responses from the legs. We train two policies independently in simulation. Each controls all 20 joints and initially learns from the consequences of its own actions.">TARS 抬起右臂向人招手。它若站在门口，双脚应留在原地。它若正沿走廊前进，双脚却要继续交替支撑。同样的抬臂动作，对双腿提出了两种要求。我们让两套策略分别在仿真中练习这两类任务。每套策略都控制全身 20 个关节，通过试错学会怎样完成各自的任务。</span></p>
+    <h3 id="rewards" data-en="Tracking commands and reference motion">行走跟随指令，原地动作跟随参考</h3>
+    <p id="velocity-reward"><span data-en="The same speed command calls for different footholds on level ground and stairs. We track planar velocity and yaw rate in the body frame, with errors ">同一条速度指令，在平地和楼梯上需要不同的落脚点。行走时，我们跟踪机身坐标系下的平面速度和偏航角速度，误差分别记为 </span><span class="symbol"><i>e</i><sub>v</sub></span><span data-en=" and "> 和 </span><span class="symbol"><i>e</i><sub>ω</sub></span><span data-en=". The policy chooses the step length and the tread to land on. Swing clearance, contact timing and arm posture shape the gait.">。策略可以自己选择迈多远、落在哪一级踏面。摆脚净空、触地时机和双臂姿态则约束步态。</span></p>
+    <p id="gesture-reward"><span data-en="A waving arm passes through the same elbow angle on the way up and down. Angular velocity tells the two apart. We interpolate the reference at the current progress and scale its velocities by playback rate. The two terms below track walking commands and stationary joint motion, respectively. ">挥手时，手臂抬起和落下会经过同一个肘角。要区分两者，还得看角速度。我们按进度插值参考动作，并按播放速率缩放参考角速度。下式分别给出行走的指令跟踪项和原地动作的关节跟踪项。</span><span class="symbol"><i>E</i><sub>q</sub></span><span data-en=" is the weighted mean squared error in joint angles and "> 为关节角的加权均方误差，</span><span class="symbol"><i>E</i><sub>vel</sub></span><span data-en=" is the mean squared velocity error across all 20 joints."> 为 20 轴角速度的均方误差。</span></p>
+    <div class="formula" id="track-equation" role="math" aria-label="行走的速度跟踪项由平面速度与偏航角速度误差给出。原地动作的关节跟踪项同时衡量位置与角速度误差。" data-en-label="Walking rewards linear velocity and yaw rate tracking. Stationary skills reward agreement with reference joint positions and angular velocities.">
+      <div class="math-lines"><span class="math-row"><span><i>r</i><sub>cmd</sub> = 3.5 exp(−‖<i>e</i><sub>v</sub>‖² / 0.12)</span><span>+ 1.5 exp(−<i>e</i><sub>ω</sub>² / 0.18),</span></span>
+        <span class="math-row"><span><i>r</i><sub>joint</sub> = 2.8 exp(−3<i>E</i><sub>q</sub>)</span><span>+ 0.55 exp(−0.12<i>E</i><sub>vel</sub>).</span></span></div><span class="eqno">(1)</span>
+    </div>
+    <p id="contact-reward"><span data-en="Each arm joint has weight 1.6, each knee 1.4 and every other joint 1, for a total of 25.6. Stationary motions also track body orientation, height above ground and both hand positions relative to the body, and reward keeping the feet in place. Each step uses one mode’s base score. Deductions cover action changes, torque, positive power, joint limits, non-foot forces and early termination.">关节角权重为每个臂轴 1.6、每膝 1.4、其余轴 1，权重和为 25.6。原地动作还跟踪机身姿态、离地高度和双手相对机身的位置，并奖励双脚保持落点。每拍只取当前模式的基础分，再扣除动作突变、力矩、正功率、关节越限、非足受力和提前终止等代价。</span> <a href="#reward-details" class="detail-ref" data-en="Full reward terms">奖励明细</a></p>
+    <h3 id="ppo" data-en="Learning from the landing">从落脚的结果学习如何抬脚</h3>
+    <p id="loss"><span data-en="Whether a foot clears a stair only becomes apparent several control steps after liftoff. We train both experts with proximal policy optimization (PPO)">脚尖能否越过台阶，要到抬脚几拍之后才看得出来。我们用近端策略优化（PPO）</span> <a class="cite" href="#ref-9">[9]</a><span data-en=" and use generalized advantage estimation (GAE)">训练两位专家，用广义优势估计（GAE）</span> <a class="cite" href="#ref-10">[10]</a><span data-en=" to credit earlier actions for the landing. During training the critic receives 367 clean inputs plus 17 simulator values, including foot clearance and external forces, for 384 inputs in total">把落脚的结果分配给此前的动作。训练时，价值网络在 367 维无噪声观测上额外读取足底间隙、外力等 17 维仿真量，共 384 维</span> <a class="cite" href="#ref-11">[11]</a><span data-en=".">。</span></p>
+    <p id="advantage"><span data-en="Let ">记即时奖励为 </span><span class="symbol"><i>r</i><sub>t</sub></span><span data-en=" be the reward and ">，价值网络对未来折扣回报的估计为 </span><span class="symbol"><i>V</i><sub>t</sub></span><span data-en=" the critic’s estimate of discounted future return. We compute a one-step prediction error ">。先计算一步预测误差 </span><span class="symbol"><i>δ</i><sub>t</sub></span><span data-en=", then work backward through the rollout to estimate the advantage ">，再沿轨迹反向递推优势 </span><span class="symbol"><i>A</i><sub>t</sub></span><span data-en=".">。</span></p>
+    <div class="formula" id="gae-equation" role="math" aria-label="时序差分残差等于即时奖励加折扣后的下一状态价值减当前价值。优势等于残差加同一回合内下一拍优势乘折扣率与衰减系数。" data-en-label="The temporal difference residual is the reward plus the discounted next value minus the current value. Add the next advantage discounted by gamma lambda within the same episode.">
+      <div class="math-lines"><span class="math-row"><span><i>δ</i><sub>t</sub> = <i>r</i><sub>t</sub> + <i>γV</i><sub>t+1</sub> − <i>V</i><sub>t</sub>,</span></span>
+        <span class="math-row"><span><i>A</i><sub>t</sub> = <i>δ</i><sub>t</sub> + <i>γλm</i><sub>t</sub> <i>A</i><sub>t+1</sub>.</span></span></div><span class="eqno">(2)</span>
+    </div>
+    <p id="boundaries"><span data-en="We use ">折扣率 </span><span class="symbol"><i>γ</i> = 0.99</span><span data-en=" and ">，衰减系数 </span><span class="symbol"><i>λ</i> = 0.95</span><span data-en=". The mask ">。回合结束时 </span><span class="symbol"><i>m</i><sub>t</sub></span><span data-en=" is zero at episode boundaries and one elsewhere. The next value is zero on a true termination such as a fall. At a time limit we use the value of the final state before reset."> 为 0，其余为 1。若因摔倒而终止，下一状态的价值取零。若只是超时，则使用重置前的末状态估值。</span></p>
+    <p id="ratio"><span data-en="A better landing than predicted raises the estimated advantage of the earlier lift. For the same observation history ">落脚好于预期，会提高此前抬脚动作的优势估计。对同一段观测历史 </span><span class="symbol"><i>H</i><sub>t</sub></span><span data-en=" and sampled action "> 和限幅前的采样动作 </span><span class="symbol"><i>a</i><sub>t</sub></span><span data-en=" before clipping, ">，</span><span class="symbol"><i>ρ</i><sub>t</sub></span><span data-en=" is the ratio of the current policy density to the density under the policy that collected the data. We standardize advantages across the batch to obtain "> 是当前策略与采样策略给出的概率密度之比。将优势按批次标准化为 </span><span class="symbol"><i>Â</i><sub>t</sub></span><span data-en=" and minimize"> 后，得到以下策略损失。</span></p>
+    <div class="formula" id="ppo-equation" role="math" aria-label="概率密度比为当前策略和采样策略对同一动作的密度之比。PPO 策略损失取原比值和截断比值分别乘标准化优势后的较小值，再取负的期望。" data-en-label="The likelihood ratio compares current and sampling policies at the sampled action. Minimize the negative expected minimum of the unclipped and clipped ratios times normalized advantage.">
+      <div class="math-lines"><span class="math-row"><span><i>ρ</i><sub>t</sub> = <i>π</i><sub>θ</sub>(<i>a</i><sub>t</sub> | <i>H</i><sub>t</sub>) / <i>π</i><sub>old</sub>(<i>a</i><sub>t</sub> | <i>H</i><sub>t</sub>),</span></span>
+        <span class="math-row"><span><i>L</i><sub>PPO</sub> = −E<sub>t</sub> [ min( <i>ρ</i><sub>t</sub> <i>Â</i><sub>t</sub>,</span><span>clip(<i>ρ</i><sub>t</sub>, 0.8, 1.2) <i>Â</i><sub>t</sub> ) ].</span></span></div><span class="eqno">(3)</span>
+    </div>
+    <p id="ppo-clip"><span data-en="This update makes advantageous actions more likely. Clipping limits the incentive to keep changing their likelihood on the same batch of data.">这样，策略会提高有利动作的采样概率。裁剪项限制了同一批样本对更新幅度的影响。</span></p>
+    <h3 id="observation" data-en="Joint state and terrain observations">策略如何读入关节状态与地形</h3>
+    <p id="inputs"><span data-en="Both experts and the distilled student use the same input. Every 20 ms we concatenate three frames of body state, the current command and a local height map into one observation ">两位专家和蒸馏后的学生使用同一种输入。每隔 20 毫秒，我们把最近三帧机体状态、当前指令和一张局部高度图依次拼成观测 </span><span class="symbol"><i>s</i><sub>t</sub></span><span data-en=".">。</span></p>
+    <div class="state-vector" id="state-equation" role="math" aria-label="观测 s 下标 t 属于 367 维实数空间。三帧机体状态各 71 维，指令 19 维，地形 15 乘 9 维。" data-en-label="The 367-dimensional observation contains three 71-dimensional body states, 19 command values and a 15 by 9 terrain scan.">
+      <div class="math-lines"><span class="math-row"><span><i>s</i><sub>t</sub> = [<i>x</i><sub>t</sub>, <i>x</i><sub>t−1</sub>, <i>x</i><sub>t−2</sub>, <i>c</i><sub>t</sub>, <i>z</i><sub>t</sub>]</span><span>∈ ℝ<sup>367</sup>,</span></span>
+        <span class="math-row"><span>3 × 71 + 19 + 15 × 9 = 367.</span></span></div>
+    </div>
+    <p id="proprio"><span data-en="On reset we repeat the first frame three times. Each ">重置时首帧填满三帧。每帧 </span><span class="symbol"><i>x</i><sub>t</sub></span><span data-en=" has 71 entries. Body-frame linear velocity, angular velocity and gravity direction contribute three each. We scale the first two by 2 and 0.25. For the 20 joint angles "> 有 71 维。机体系下的线速度、角速度和重力方向各占 3 维，前两者分别乘 2 和 0.25。</span><span class="symbol"><i>q</i><sub>t</sub></span><span data-en=" we use the offset from standing, "> 是 20 个关节角，输入为相对站姿的角度差 </span><span class="symbol"><i>q</i><sub>t</sub> − <i>q</i><sub>stand</sub></span><span data-en=". We append 20 joint velocities scaled by 0.05, the previous 20 actions clipped to [−3, 3] and two flags for vertical foot force above 10 N.">。再接 20 个关节角速度（乘 0.05）、上一拍限幅到 [−3, 3] 的 20 维动作，以及两脚竖直受力是否超过 10 N 的两个标记。</span></p>
+    <p id="command-input"><span data-en="The 19 entries of ">指令 </span><span class="symbol"><i>c</i><sub>t</sub></span><span data-en=" give forward, lateral and yaw speeds, a stand flag, a 12-way one-hot mode, the sine and cosine of gait phase and motion progress. Stationary skills use zero speeds and a zero stand flag, with progress as phase. Walking sets progress to zero."> 的 19 维依次为前进、侧移和转向速度，站立标记，12 维独热动作编码，步相的正弦与余弦，以及动作进度。原地动作将速度和站立标记置零，用动作进度作相位。行走时进度为零。</span></p>
+    <p id="expert-data"><span data-en="For ">地形 </span><span class="symbol"><i>z</i><sub>t</sub></span><span data-en=" the simulator casts 135 rays down toward static terrain from 0.65 m above the base, with a range of 2 m"> 来自仿真器对静态地形的 135 次采样。射线从基座上方 0.65 米处竖直向下，射程 2 米</span> <a class="cite" href="#ref-12">[12]</a><span data-en=". A grid aligned with heading spans 0.6 m behind to 1.5 m ahead and 0.6 m to either side at 15 cm spacing. We measure each hit relative to a plane 0.9114 m below the base and clip to [−1, 0.65] m. A miss gives −1. We flatten rows from back to front, each from right to left.">。网格随航向旋转，间距 15 厘米，从身后 0.6 米延伸至身前 1.5 米，左右各 0.6 米。每个命中高度减去基座下方 0.9114 米处的高度，截到 [−1, 0.65] 米，未命中记为 −1。按前向逐行展开，每行从右到左。</span></p>
+    <figure class="method-head" id="experts-diagram" data-diagram="experts">
+      <button class="plate-view" type="button" aria-haspopup="dialog" aria-label="查看大图，行走与表现动作专家" data-en-label="View full figure, Locomotion and expressive motion">
+        <picture>
+          <source type="image/svg+xml" media="(max-width:740px)" width="354" height="790" srcset="media/experts-small.svg">
+          <img id="experts-figure" src="media/experts.svg" width="960" height="530" loading="lazy" alt="行走专家执行四种步态并上下台阶。表现动作专家执行八种原地动作。浅色轮廓保留动作较早的姿态。" data-en-alt="The locomotion expert walks in four modes and negotiates stairs. The expressive motion expert performs eight stationary skills. Fainter poses show earlier instants.">
+        </picture>
+      </button>
+      <figcaption><span class="fig-id" data-en="Fig. 9">图 9</span> <span data-en="Each expert drives its own simulation. Faint silhouettes show earlier poses. Both stair sequences use the compact gait.">两位专家分别驱动仿真，浅色轮廓为同一动作中较早的姿态。上下楼梯都用紧凑步态。</span></figcaption>
+    </figure>
+    <h3 id="locomotion" class="method-label" data-en="Locomotion Policy">行走专家</h3>
+    <p id="network"><span data-en="We sample starts, speeds and turns on level ground, ramps and stairs. One expert learns natural walking, a left or right wave in stride and a compact gait. Each expert standardizes its inputs, clips them to [−5, 5] and encodes the 135 heights through layers of 128 and 64 units, each with layer normalization and ELU. Joining the other 232 inputs gives 296 features. For locomotion a gated recurrent unit (GRU)">我们在平地、坡道和楼梯上采样起点、速度与转向，混合训练自然行走、左手或右手随步招手、紧凑通行四种模式。两位专家各自把输入标准化并截到 [−5, 5]，将 135 个高度经 128、64 两层编码，每层使用层归一化与 ELU 激活。与其余 232 维拼接后，行走专家将这 296 维特征送入门控循环单元（GRU）</span> <a class="cite" href="#ref-13">[13]</a><span data-en=" retains motion across foot contact in a 256-dimensional state.">，用 256 维隐状态保留触地前后的运动信息。</span></p>
+    <h3 id="expressive" class="method-label" data-en="Expressive Motion Policy">表现动作专家</h3>
+    <p id="expressive-data"><span data-en="We sample one of eight whole-body references, set the velocity command to zero and practice on level ground at 0.80 to 1.32 times the nominal speed. Some episodes begin partway through a motion. The mode and progress identify the target phase, and three frames provide short-term history. A multilayer perceptron (MLP) with hidden widths of 512, 256 and 128 predicts the whole-body action directly.">我们从八条全身参考中随机抽取一条，将移动指令置零，在平地上以 0.80 至 1.32 倍速练习。部分回合从动作中途开始。动作编码和进度指明当前要完成哪段动作、处于哪一拍，三帧历史提供短时运动信息。表现动作专家采用多层感知机（MLP），通过宽度为 512、256、128 的三个隐藏层预测全身动作。</span></p>
+  </section>
+  <section id="integration">
+    <h2 class="method-chapter" data-en="Multi-skill Distillation">多技能蒸馏</h2>
+    <p id="fusion"><span data-en="Imagine TARS waving as it approaches a door. Its feet come to rest while its arm is still moving. At that instant, the expressive motion expert would inherit a pose quite different from a typical start to a standing wave. We want one policy to handle the shift in support as the robot stops.">TARS 沿走廊边走边挥手，来到门前停下，手臂还在摆动。如果此时把关节控制从行走专家交给表现动作专家，后者接手的姿态很可能与它平时开始挥手的姿态不同。我们希望同一个策略能处理停下前后的两种支撑状态。</span></p>
+    <h3 id="objective" class="method-label" data-en="Multi-skill Integration">将两种专长融入一个策略</h3>
+    <p id="teachers"><span data-en="We freeze both experts and train a single whole-body student from scratch">我们固定两位专家的参数，从头训练一个全身学生策略</span> <a class="cite" href="#ref-14">[14]</a><span data-en=". The student uses the locomotion expert’s GRU architecture and trains on a mixture of all twelve modes. Both experts and the student observe the simulated terrain. What transfers is the coordination of all 20 joints in response to that state.">。学生沿用行走专家的 GRU 结构，将十二种指令混合采样。专家和学生都能读取仿真地形。蒸馏要传递的是专家面对当前状态时如何协调全身关节。</span></p>
+    <p id="rollout"><span data-en="A short step changes where the student starts its next stride. Following the idea behind DAgger">若学生把一步迈短了，下一拍就会从新的位置起步。借鉴 DAgger</span> <a class="cite" href="#ref-15">[15]</a><span data-en=", we let the student drive the simulation and ask the experts for labels at the states it actually visits. Each update uses the current rollout.">，我们让学生自己在仿真中执行动作，再请专家对学生实际遇到的状态给出动作标签。每轮更新只用当轮采样的数据。</span></p>
+    <figure class="method-head" id="policy-diagram" data-diagram="policy">
+      <button class="plate-view" type="button" aria-haspopup="dialog" aria-label="查看大图，在线动作蒸馏" data-en-label="View full figure, Online action distillation">
+        <picture>
+          <source type="image/svg+xml" media="(max-width:740px)" width="354" height="500" srcset="media/policy-small.svg">
+          <img id="policy-figure" src="media/policy.svg" width="960" height="366" loading="lazy" alt="冻结的两个专家按指令提供一个全身动作标签。学生在仿真中行动，同时从动作误差和任务回报学习。" data-en-alt="The command selects one frozen expert to label all 20 actions. The student acts in simulation and learns from both imitation error and task return.">
+        </picture>
+      </button>
+      <figcaption><span class="fig-id" data-en="Fig. 10">图 10</span> <span data-en="The student drives the simulation. At each state it visits, the command selects one expert to label all 20 joints.">学生驱动仿真。在学生到达的每个状态，指令选择一位专家为全部 20 个关节给出动作标签。</span></figcaption>
+    </figure>
+    <p id="examples"><span data-en="The mode index selects one expert per step. For a wave in stride, the locomotion expert labels both legs and both arms. For a standing wave, the expressive motion expert supplies all 20 components.">指令中的动作编号决定由哪位专家标注。边走边挥手时，行走专家同时标注双腿和双臂。改为原地挥手后，全部 20 个动作分量都由表现动作专家给出。</span></p>
+    <p id="imitation"><span data-en="Let ">记所选专家限幅后的动作均值为 </span><span class="symbol"><i>y</i><sub>t</sub></span><span data-en=" denote the selected expert’s clipped mean action and ">，学生加入探索噪声前的均值为 </span><span class="symbol"><i>μ</i><sub>θ,t</sub></span><span data-en=" the student’s mean before exploration noise. We average the squared error across joints and control steps.">。蒸馏损失对各关节和各控制时刻取平均。</span></p>
+    <div class="formula" id="distill-equation" role="math" aria-label="蒸馏损失为学生动作均值与所选专家动作标签之间的二十轴均方误差。" data-en-label="The distillation loss averages squared errors between the student mean and the selected expert label across twenty axes.">
+      <div class="math-lines"><span class="math-row"><span><i>L</i><sub>D</sub> = E<sub>t</sub> [ ‖<i>μ</i><sub>θ,t</sub> − <i>y</i><sub>t</sub>‖² / 20 ].</span></span></div><span class="eqno">(4)</span>
+    </div>
+    <p id="combine"><span data-en="The student drives the simulation. We score pose and contact from the resulting motion, and action changes from the student’s clipped commands. The main loss terms are ">学生驱动仿真。姿态与接触按仿真结果计分，动作变化按学生发出的限幅指令计算。学生策略的两项主要损失为 </span><span class="symbol"><i>L</i><sub>PPO</sub> + <i>βL</i><sub>D</sub></span><span data-en=". We gradually lower the distillation weight ">。我们逐渐减小蒸馏权重 </span><span class="symbol"><i>β</i></span><span data-en=" so that task return has more influence later in training.">，让任务回报在训练后期发挥更大作用。</span></p>
+    <h3 id="terrain" data-en="Adapting to stairs while retaining earlier skills">适应楼梯时，如何保留已经学会的动作？</h3>
+    <p id="terrain-data"><span data-en="The locomotion expert has already practiced on stairs. The student still needs to adjust its stride to the height of each tread and the space available to turn. Changing whole-body coordination for stairs can also alter a familiar wave. We freeze a copy of the student at the start of fine-tuning to preserve a reference for its earlier behavior.">行走专家已经在楼梯上练习过。面对二教不同的踏面高度和转弯空间，学生还要学会调整步幅。可一旦为了登阶改变了全身的协调方式，原先的手势也可能跟着变化。为此，我们在微调开始时冻结一份学生副本，作为原有行为的参考。</span></p>
+    <p id="preserve"><span data-en="We update the entire student. Both networks read the same observations. We clip both action means before applying Equation (4). For this frozen reference we use a weighted mean, with weight 4 for walking waves and the eight stationary skills and 1 for natural and compact walking. The student can adapt its footing while retaining gestures.">学生仍更新全部参数。我们让它和冻结副本读取相同的观测，将两者的动作均值限幅后，按式（4）计算误差。相对这份副本，随步招手和八种原地动作的模仿权重为 4，自然行走与紧凑步态为 1，按权重和取平均。这样，学生既能保留手势，也有余地调整落脚。</span></p>
+    <p id="navigation-split"><span data-en="The navigator follows the route to Room 314 at deployment. During training, the robot starts at different locations and chooses its own steps in response to local speed and turning commands.">通往 314 的路线只在部署时由导航器跟踪。训练中，机器人从不同位置出发，响应局部速度和转向指令，自行决定每一步如何落脚。</span></p>
+    <h3 id="stride" data-en="Why correct only the legs during brisk walking?">平地快走，为什么只修正双腿？</h3>
+    <p id="stride-body"><span data-en="On level ground, the stance foot can slide after contact even when the body reaches the commanded speed. We now freeze the terrain-adapted policy itself and learn a bounded correction to its leg outputs">在平地上加速时，即使机身速度已经跟上指令，支撑脚仍可能在触地后滑动。这次我们把适应地形后的全身策略固定下来，只在输出端学习一项有界的下肢残差</span> <a class="cite" href="#ref-16">[16]</a><span data-en=".">。</span></p>
+    <p id="stride-fit"><span data-en="The frozen network produces a mean action ">冻结的网络给出动作均值 </span><span class="symbol"><i>μ</i><sub>0</sub></span><span data-en=" and a 128-dimensional feature vector "> 和 128 维特征 </span><span class="symbol"><i>f</i></span><span data-en=". A linear layer maps those features to the twelve leg joints. We initialize its weights ">。我们用一个线性层把特征映射到 12 个腿部关节。权重 </span><span class="symbol"><i>W</i></span><span data-en=" and biases "> 和偏置 </span><span class="symbol"><i>b</i></span><span data-en=" to zero so that the initial actions are unchanged. The last eight zeros correspond to the arms."> 都从零开始，因此训练之初动作保持不变。末尾八个零对应双臂。</span></p>
+    <div class="formula" id="residual-equation" role="math" aria-label="动作均值等于冻结策略的二十轴输出加一个修正量。修正量的前十二维是门控的腿部残差，后八维为零。" data-en-label="The frozen policy mean receives a bounded twelve-axis leg correction. The eight arm corrections are zero.">
+      <div class="math-lines"><span class="math-row"><span><i>μ</i> = <i>μ</i><sub>0</sub> + [ 0.1 <i>g</i> tanh(<i>Wf</i> + <i>b</i>), 0<sub>8</sub> ].</span></span></div><span class="eqno">(5)</span>
+    </div>
+    <p id="gate"><span data-en="The gate ">门控系数 </span><span class="symbol"><i>g</i></span><span data-en=" ranges from zero to one. It can open only in natural walking with the stand flag off and a forward command "> 介于 0 和 1 之间。仅在自然行走、站立标记为零且前进指令满足 </span><span class="symbol">0.70 &lt; <i>u</i> &lt; 1.00</span><span data-en=" m/s. Actual speed, lateral and yaw commands, tilt and the range of the 135 height samples scale the correction. It vanishes at a range of 6.5 cm or in compact gait. The change in any joint target is at most 0.06 rad."> 米/秒时，修正才可能生效。实际速度、侧移、转向、机身倾角与 135 个高度样本的极差共同调节幅度。高差达到 6.5 厘米或切换到紧凑步态，修正即归零。单个关节的目标角最多改变 0.06 弧度。</span></p>
+    <details class="gate-lab" hidden>
+      <summary>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 4 6 6-6 6"/></svg>
+        <span data-en="Explore the leg correction">调整速度和高差，查看腿部修正</span>
+      </summary>
+      <div class="gate-panel">
+        <div class="gate-chart">
+          <div class="gate-line">
+            <span data-en="Max. correction per joint">单轴目标角修正上界</span>
+            <span class="gate-value"><i>g</i> = <b data-gain></b></span>
+          </div>
+          <div class="gate-plot" aria-hidden="true">
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+              <path class="gate-guides" d="M0 0H100M0 50H100M20 0V100M40 0V100M57 0V100M80 0V100"/>
+              <path class="gate-area"/>
+              <path class="gate-base" d="M0 0V100H100"/>
+              <path class="gate-curve"/>
+              <path class="gate-guide"/>
+            </svg>
+            <span class="gate-y" style="bottom:100%">0.060</span>
+            <span class="gate-y" style="bottom:50%">0.030</span>
+            <span class="gate-y" style="bottom:0">0</span>
+            <span class="gate-x" style="left:20%">0.70</span>
+            <span class="gate-x" style="left:40%">0.80</span>
+            <span class="gate-x" style="left:57%">0.885</span>
+            <span class="gate-x" style="left:80%">1.00</span>
+            <span class="gate-dot"></span>
+            <span class="gate-limit"></span>
+          </div>
+          <div class="gate-axis" data-en="Forward command (m/s)">前进指令（米/秒）</div>
+        </div>
+        <div class="gate-controls">
+          <div class="gate-modes" role="radiogroup" aria-label="步态" data-en-label="Gait">
+            <label><input type="radio" name="gate-mode" value="natural" checked><span data-en="Natural">自然步行</span></label>
+            <label><input type="radio" name="gate-mode" value="wave"><span data-en="Wave">行走挥手</span></label>
+            <label><input type="radio" name="gate-mode" value="compact"><span data-en="Compact">紧凑步态</span></label>
+          </div>
+          <div class="gate-line">
+            <label for="gate-speed" data-en="Forward command">前进指令</label>
+            <span data-speed></span>
+          </div>
+          <input id="gate-speed" type="range" min="0.6" max="1.1" step="0.005" value="0.84">
+          <div class="gate-line">
+            <label for="gate-relief" data-en="Terrain height range">地形高差</label>
+            <span data-relief></span>
+          </div>
+          <input id="gate-relief" type="range" min="0" max="6.5" step="0.1" value="0">
+          <div class="gate-ticks" aria-hidden="true"><span>0</span><span>3</span><span>6.5 cm</span></div>
+        </div>
+      </div>
+      <div class="gate-note" data-en="The bound assumes upright travel at 0.60 m/s with no lateral or turn command. It applies to each leg joint’s target angle.">假设机身直立，实际前进速度为 0.60 米/秒，侧移和转向指令为零。数值为腿部单轴修正的理论上界。</div>
+      <output class="gate-live" for="gate-speed gate-relief" aria-live="polite" aria-atomic="true"></output>
+    </details>
+    <p id="stride-train"><span data-en="During brisk walking training, we add costs for landing impact, slip, body lean and velocity error. A separate loss limits deviations from the frozen policy. Only the 1,548 parameters of the correction branch change within the policy. We train the critic separately.">在快走训练中，我们对落脚冲击、足底滑动、机身倾斜和速度误差等额外扣分。动作偏离冻结策略的幅度在优化时单独约束。策略中仅更新修正分支的 1,548 个参数，价值网络单独训练。</span></p>
+    <figure class="table-block" id="compute">
+      <table class="budget" aria-labelledby="table-title"><tbody>
+        <tr><th scope="row"><span data-en="Hardware">训练设备</span></th><td><span data-en="8 × RTX 4090">8 张 RTX 4090</span></td></tr>
+        <tr><th scope="row"><span data-en="Parallel environments">并行环境</span></th><td><span data-en="4,096 per GPU, 32,768 total">每卡 4,096 个，共 32,768 个</span></td></tr>
+        <tr><th scope="row"><span data-en="Rollout batch">每轮采样</span></th><td><span data-en="32 steps per environment, 1,048,576 transitions">每个环境 32 步，共 1,048,576 条转移</span></td></tr>
+        <tr><th scope="row"><span data-en="Minibatches">小批次</span></th><td><span data-en="3 epochs, 4 minibatches per epoch, 262,144 transitions each">每轮遍历 3 遍，每遍 4 批，每批 262,144 条转移</span></td></tr>
+        <tr><th scope="row"><span data-en="Training budget">训练总量</span></th><td><span data-en="168 rollouts, 176,160,768 transitions, 2,016 optimizer steps">168 轮，共 176,160,768 条转移，2,016 次参数更新</span></td></tr>
+      </tbody></table>
+      <figcaption id="table-title"><span class="fig-id" data-en="Table 1">表 1</span> <span data-en="Global batch sizes and updates for the final fast-walking stage. Each minibatch preserves complete 32-step sequences.">最终平地快走训练的全局批量与更新次数。每个小批次保留完整的 32 步序列。</span></figcaption>
+    </figure>
+    <p id="export"><span data-en="We combine the leg correction and the whole-body policy into one network, ">我们将腿部修正与全身策略合并，得到部署模型 </span><code class="actor-name" translate="no">ours_tars_policy</code><span data-en=". At run time the keyboard or navigator selects the mode. Whether TARS waves on the west path or turns onto the atrium stairs, the controller calls the same network every 20 ms.">。运行时，键盘或导航器指定动作模式。无论 TARS 在西侧步道上招手，还是在中庭转向上楼，控制器每 20 毫秒都调用同一个网络。</span></p>
+    <figure class="method-head" id="evolution-diagram" data-diagram="evolution">
+      <button class="plate-view" type="button" aria-haspopup="dialog" aria-label="查看大图，从行走到全身控制" data-en-label="View full figure, From walking to whole-body control">
+        <picture>
+          <source type="image/svg+xml" media="(max-width:740px)" width="354" height="656" srcset="media/evolution-small.svg">
+          <img id="evolution-figure" src="media/evolution.svg" width="960" height="380" loading="lazy" alt="两位专家的行为蒸馏到一个学生。地形微调冻结原学生副本。平地快走冻结主干，仅训练腿部修正。最终由一套策略控制十二种模式。" data-en-alt="Two experts transfer their behavior to one student. Terrain training keeps a frozen copy. Brisk walking adds a leg correction to a frozen backbone. One policy handles twelve modes.">
+        </picture>
+      </button>
+      <figcaption><span class="fig-id" data-en="Fig. 11">图 11</span> <span data-en="Two specialties converge into one whole-body policy. Snowflakes mark fixed weights and flames mark weights updated at each stage.">从两种专长到一套全身策略。雪花标出固定的参数，火焰标出各阶段更新的参数。</span></figcaption>
+    </figure>
+  </section>
+  <section id="skills">
+    <h2 data-en="Four motions, three control strategies">四种动作，三种控制方式</h2>
+    <p id="skill-choice"><span data-en="A standing wave and a walking wave can share a policy. A crutch step also depends on when the outer columns touch down. A forward roll brings the shoulders and trunk into contact with the ground. These differences determine when to use, modify or temporarily replace the policy output.">原地挥手和边走边挥手可以共用策略。撑行时，外柱要根据触地时刻调整姿态。前翻时，肩部和躯干也会接触地面。我们根据动作对接触的要求，决定何时沿用、修正或暂时接替策略的输出。</span></p>
+    <figure class="method-head" id="skills-diagram" data-diagram="skills">
+      <button class="plate-view" type="button" aria-haspopup="dialog" aria-label="查看大图，技能与控制时序" data-en-label="View full figure, Skills and control timing">
+        <picture>
+          <source type="image/svg+xml" media="(max-width:740px)" width="354" height="633" srcset="media/skills-small.svg">
+          <img id="skills-figure" src="media/skills.svg" width="960" height="450" loading="lazy" alt="四次实测分别展示原地挥手、边走边挥手、双柱撑行与前翻时共享策略和反馈控制的调用时段。" data-en-alt="Four trials show when the shared policy and dedicated controllers run during a standing wave, walking wave, crutch step and forward roll.">
+        </picture>
+      </button>
+      <figcaption><span class="fig-id" data-en="Fig. 12">图 12</span> <span data-en="Four commands at the same starting point. Bars show controller activity over the next five seconds. The two controllers overlap during a crutch step and alternate during a roll.">在同一处平地分别发出四条指令。横条记录接下来 5 秒内各控制器的工作时段。撑行时两条重叠，前翻时两条交替。</span></figcaption>
+    </figure>
+    <p id="wave-law"><span data-en="Press ">按 </span><kbd>1</kbd><span data-en=" to set the velocity command to zero and follow the timing of the greeting. Hold ">，速度指令归零，手臂按挥手动作的进度展开。按住 </span><kbd>W</kbd><span data-en=" and toggle "> 前进，再按 </span><kbd>G</kbd><span data-en=" to keep walking, with the wave coordinated to gait phase. The same network computes arm and leg actions together in both cases.">，机器人保持行走速度，挥手与步伐同步。两种情况下，每一拍的手臂与双腿都由同一个网络一起计算。</span></p>
+    <p id="crutch-law"><span data-en="To try crutch walking or rolling, release the directional keys and turn off the walking wave on clear, level ground. Press ">要试撑行和前翻，先在开阔平地松开方向键，关闭行走挥手。按 </span><kbd>B</kbd><span data-en=" to start crutch walking. The policy keeps running while contact and body orientation feedback adjust the joint targets. If you ask the robot to walk, it completes the current transfer of support before retracting the outer columns."> 开始撑行。策略继续运行，控制器根据柱端接触与机身姿态修正关节目标。如果中途收到行走指令，机器人会先完成当前这次换撑，再收回外柱。</span></p>
+    <p id="roll-law"><span data-en="Press ">按 </span><kbd>T</kbd><span data-en=" to roll. After a clearance check, a dedicated controller tracks a rolling trajectory, adjusting targets from the current pose, joint velocities and external forces. At the end of the roll we reset the walking policy’s short-term memory before it resumes control."> 前翻。通过净空检查后，独立控制器沿一条翻滚参考轨迹，根据当前姿态、关节速度和外力逐拍修正目标。翻滚结束后，系统清空行走策略的短时记忆，再把控制权交回去。</span></p>
+  </section>
+  <section id="deploy">
+    <h2 data-en="Running in the browser">在浏览器中运行</h2>
+    <p id="deployment"><span data-en="The browser runs ">浏览器用 ONNX Runtime 在本地运行 </span><code class="actor-name" translate="no">ours_tars_policy</code><span data-en=" locally with ONNX Runtime. Every 20 ms we clip the 20 outputs, scale each by joint and add them to a standing pose. A proportional–derivative controller tracks the targets after postural corrections and joint limits. Between decisions, MuJoCo in WebAssembly takes five 4 ms steps to solve dynamics and contact">。每 20 毫秒，系统将网络的 20 个输出限幅、按轴缩放，加到站姿关节角上。经过姿态修正与关节限位，比例微分控制器跟踪这些目标。两次决策之间，MuJoCo 通过 WebAssembly 以 4 毫秒为步长计算五次动力学与接触</span> <a class="cite" href="#ref-5">[5]</a><span data-en=".">。</span></p>
+    <figure id="measured">
+    <div class="trace">
+        <div class="lab">
+          <div class="trial">
+            <video id="ascent" preload="none" data-poster="media/climb-sm.webp" playsinline muted disablepictureinpicture width="880" height="440" aria-label="中庭上楼仿真" data-en-label="Climbing the atrium stairs"></video>
+            <span class="trial-name"><i></i><span data-en="Atrium stairs">中庭楼梯</span></span>
+          </div>
+          <div class="scan-pane">
+            <div class="scan-head"><b data-en="Ground height">地形高度</b><span>15 × 9</span></div>
+            <canvas id="grid" width="880" height="500" role="img" aria-label="以机器人朝向为前方的 135 点地面相对高度，深蓝色为高处" data-en-label="Relative ground heights in the robot frame, blue is higher"></canvas>
+            <div class="scale"><span>−1.00 m</span><i></i><span>+0.65 m</span></div>
+          </div>
+        </div>
+        <div class="scrub">
+          <button type="button" class="ring" id="scan-play" aria-label="播放地形采样" data-en-label="Play scan"><svg><use href="#play-tri"/></svg></button>
+          <output for="seek" id="clock">0.00</output><input aria-label="楼梯片段时间" data-en-label="Stair sequence timeline" type="range" min="0" max="209" step="1" value="0" id="seek"><span>8.40 s</span>
+        </div>
+      </div>
+      <figcaption><span class="fig-id" data-en="Fig. 13">图 13</span> <span data-en="A manual ascent in the atrium. Scrub the clip to see treads pass through the sampling grid as it moves with the robot. Darker blue indicates higher ground.">在中庭手动登阶。拖动时间轴，观察前方的踏面如何逐级进入机身周围的采样网格。深蓝色表示较高的地面。</span></figcaption>
+    </figure>
+    <h3 id="route" data-en="From the west path to Room 314">从西侧步道到 314</h3>
+    <p id="stair-law"><span data-en="When you drive, velocity commands come from the keyboard or touchscreen. Release the directional keys and press ">手动控制时，速度指令来自键盘或触屏。松开方向键再按 </span><kbd>M</kbd><span data-en=" to follow a route of 24 waypoints. On stairs the navigator requests a compact gait and steers towards the center of the flight. The larger the heading error, the more it slows down to allow time to turn and step sideways.">，导航器就会依次跟踪沿途的 24 个路点。上楼时，它让 TARS 收紧步态，对准梯段中线。朝向偏得越多，前进速度就越低，给转身和侧移留出时间。</span></p>
+    <figure class="method-head" id="overview-diagram" data-diagram="overview">
+      <button class="plate-view" type="button" aria-haspopup="dialog" aria-label="查看大图，通往 314 的路线" data-en-label="View full figure, Route to Room 314">
+        <picture>
+          <source type="image/svg+xml" media="(max-width:740px)" width="354" height="624" srcset="media/overview-small.svg">
+          <img id="overview-figure" src="media/overview.svg" width="960" height="496" loading="lazy" alt="西门入口、中庭、折返楼梯及三层走廊的路线剖面。" data-en-alt="Cutaway through the west entrance, atrium, switchback stair and third-floor corridor.">
+        </picture>
+      </button>
+      <figcaption><span class="fig-id" data-en="Fig. 14">图 14</span> <span data-en="The 62 steps span the entrance and the indoor flights. The same walking policy serves manual and autonomous control.">沿途的 62 级台阶分布在西门和室内的连续梯段上。手动和自动控制共享同一个行走策略。</span></figcaption>
+    </figure>
+    <p id="door-law"><span data-en="After reaching the waypoint outside Room 314, the navigator aims for the aisle inside. It uses the position of the threshold and the door angle to adjust heading and lateral speed. Meanwhile the controller angles the left outer column so that the elbow meets the door first. As the body advances, the door swings inward on its hinges.">到达门前的路点后，导航器开始跟踪 314 教室内的过道目标。它依据门槛的位置和门扇开度调整朝向与侧移。与此同时，控制器调整左外柱的角度，让左肘先抵住门扇。随着机身向前移动，门绕铰链向内转开。</span></p>
+    <figure class="chart-block" id="door-sequence">
+      <div class="door-frames">
+        <div><img src="media/door-phone.webp" alt="三层展廊靠近 314 处" data-en-alt="The gallery next to Room 314" loading="lazy"><span data-en="Phone frame">实拍画面</span></div>
+        <div><img src="media/door-1.webp" alt="外柱开始推门" data-en-alt="First contact with the door" loading="lazy"><span data-en="Contact">首次触门</span></div>
+        <div><img src="media/door-2.webp" alt="门后空间随转角增大而露出" data-en-alt="The opening reveals the room beyond" loading="lazy"><span data-en="Opening">推开</span></div>
+        <div><img src="media/door-3.webp" alt="TARS 已进入教室" data-en-alt="TARS inside the classroom" loading="lazy"><span data-en="Inside">入室</span></div>
+      </div>
+      <figcaption><span class="fig-id" data-en="Fig. 15">图 15</span> <span data-en="The first image shows the corridor in the phone video. In a separate simulation we approached manually, then engaged navigation. The next three frames show contact, opening and entry.">首图为手机拍摄的门外走廊。后三图取自一段单独录制的仿真，手动接近后切至自动导航，依次显示触门、推开与入室。</span></figcaption>
+    </figure>
+    <p id="arrival"><span data-en="We varied the starting position by up to 20 cm laterally and the heading by up to 5° on the west path. From all 15 starting poses on this known route, TARS autonomously reached the third floor and pushed the door open to enter Room 314.">我们在西侧步道上将起点横向移动最多 20 厘米、朝向偏转最多 5°。在这条已知路线的 15 个起始位姿下，TARS 均自主走完了全程，登上三层，推门进入 314。</span></p>
+  </section>
+  <section id="limits">
+    <h2 data-en="Discussion and limitations">讨论与局限</h2>
+    <p id="privilege"><span data-en="All experiments take place in simulation. The policy queries relative heights directly from the terrain. The navigator also knows the global pose, door location and hinge angle. On a physical robot the body may hide the nearest step, and the door edge may leave the camera’s field of view during a push.">目前的实验都在仿真中完成。行走策略直接从仿真地形读取相对高度，导航器还知道全局位姿、门的位置与开度。换成实体机器人，最近一级台阶可能恰好被机身挡住，门沿也可能在推门时离开视野。</span></p>
+    <p id="perception"><span data-en="Depth images can teach a policy about terrain">深度图可以用来学习地形特征</span> <a class="cite" href="#ref-17">[17]</a><span data-en=". VideoMimic builds a local height map from LiDAR">。VideoMimic 用激光雷达构建局部高度图</span> <a class="cite" href="#ref-18">[18]</a><span data-en=". VisualMimic distills a teacher that knows object states into a keypoint generator that reads depth">，VisualMimic 把物体状态教师的知识蒸馏到以深度图为输入的关键点生成器中</span> <a class="cite" href="#ref-19">[19]</a><span data-en=". Workhorse predicts targets for the torso, wrists and feet from egocentric RGB and motion history">。Workhorse 从第一视角的 RGB 图像和运动历史预测躯干、手腕与双脚的目标位姿</span> <a class="cite" href="#ref-20">[20]</a><span data-en=". We plan to distill simulator knowledge into a shared perception model that estimates terrain and interaction targets from RGB, depth and proprioceptive histories, then test it on hardware.">。我们希望把仿真真值蒸馏到共享感知模型中，让它从连续的 RGB、深度图和本体感觉中估计地形与交互目标，进而在实体机器人上验证。</span></p>
+  </section>
+  <section id="reward-details" class="endmatter reward-detail">
+    <h2 data-en="Appendix · Reward terms">附录 · 奖励明细</h2>
+    <div class="reward-group" id="reward-summary">
+      <h3 data-en="The score for one control step">每拍如何计分</h3>
+      <p id="reward-summary-intro"><span data-en="After five physics substeps (20 ms), the simulator selects one base score B by mode. Modes 0–3 use the walking score and modes 4–11 use the stationary score. The reward is ">每 20 毫秒，仿真完成五个物理子步，按当时的动作模式选一个基础分 B。模式 0–3 用行走分，模式 4–11 用原地动作分。即时奖励为 </span><i>r</i><sub>t</sub> = B − P − 2.2N − 20D − K<span data-en=". The terms are added without a factor of 0.02. The optimizer handles imitation separately.">。各项直接相加，不再乘以 0.02。模仿误差在优化时另计。</span></p>
+      <dl>
+        <div><dt data-en="Scope">适用范围</dt><dd><span data-en="Each expert trains on one group of modes. The student practices both groups during distillation and terrain adaptation. The equations describe the current reward function. Each mode selects one branch.">两位专家各练一组模式。统一学生在蒸馏和地形微调时练习两组模式。下式给出当前实现的计分规则，每个模式只取对应的一组。</span></dd></div>
+        <div><dt data-en="Extra costs K">附加成本 K</dt><dd><span data-en="The final brisk walking stage uses natural walking on level ground. K = G + 0.86C + F combines separately gated gait, contact and brisk walking costs. Stationary motions have K = 0.">最后的平地快走训练只用自然行走，K = G + 0.86C + F，依次为步态、接触和快走成本，各有开关。原地动作 K = 0。</span></dd></div>
+        <div><dt data-en="Notation">记号</dt><dd><span data-en="Units are metres, seconds, radians and newtons. Write [x]⁺ = max(x, 0) and let L(x,b) clip x to [0,b]. Commands u, v and ω specify forward speed, lateral speed and yaw rate. The unit gravity direction d and angular velocity Ω are in the body frame.">使用米、秒、弧度和牛顿。记 [x]⁺ = max(x, 0)，L(x,b) 把 x 截到 [0,b]。u、v、ω 为前进、侧移和偏航角速度指令。d 为机体系的单位重力方向，Ω 为机体系角速度。</span></dd></div>
+        <div><dt data-en="Height H">离地高度 H</dt><dd><span data-en="Subtract local ground elevation from base elevation. Sort the 12 raw hit heights in rows 3–6 and columns 3–5 of grid Z and use the sixth smallest. Zero-based rows increase forward and columns to the left. For a miss, Z is base height minus 0.9114 m minus 1 m.">基座高度减去局部地面高度。取原始命中高度网格 Z 的第 3–6 行、第 3–5 列，将 12 个值升序排列，取第 6 个。行列从 0 起，分别向前、向左递增。未命中时 Z 取基座高度减 0.9114 米再减 1 米。</span></dd></div>
+        <div><dt data-en="Foot measures">双足量</dt><dd><span data-en="In B, a foot counts as supporting when its net upward force exceeds 10 N. T sums [1 − vertical component of the foot’s up axis]⁺ over both feet. S sums supporting feet’s horizontal speeds from sole marker displacements over 20 ms. J = [0.20 − signed lateral distance from right to left foot]⁺, positive to the left.">基础分中，单足净竖向力大于 10 N 时记为支撑。T 是两脚 [1 − 足部朝上轴的竖直分量]⁺ 之和。S 是支撑脚水平速率之和，速度由足底标记点相隔 20 毫秒的位置差计算。J = [0.20 − 左足相对右足的有向横距]⁺，向左为正。</span></dd></div>
+        <div><dt data-en="Action changes">动作变化</dt><dd><span data-en="P starts with ">P 的第一部分为 </span>0.035‖Δa‖² + 0.012‖Δ²a‖²<span data-en=". Take first and second differences of the 20 actions after clipping to [−3,3].">。对截到 [−3,3] 的 20 轴动作取一阶、二阶逐拍差分。</span></dd></div>
+        <div><dt data-en="Torque and limits">力矩与限位</dt><dd><span data-en="For each joint add three terms to P. Average torque τ over five substeps, divide by its nominal limit, square and multiply by 0.040. Add 0.030 times [τ × final joint velocity]⁺ / 1,000 and 3.5 times the angular distance outside the central 92% of the joint range.">P 另加各轴下列三项之和。力矩取五个子步的均值 τ，按额定限值除后平方乘 0.040。正功率 [τ × 拍末角速度]⁺ 除以 1,000 后乘 0.030。关节角超出行程中央 92% 的距离乘 3.5。</span></dd></div>
+        <div><dt data-en="Non-foot force N">非足受力 N</dt><dd><span data-en="Subtract the applied push from the base force. N is 1 if the resultant force on any non-foot link exceeds 8 N in magnitude and 0 otherwise. Multiple hits count once.">基座先扣除外加推力。任一非足部件的合力大小超过 8 N 时，N 取 1，否则取 0。多处同时触发也只扣一次。</span></dd></div>
+        <div><dt data-en="Termination D">终止 D</dt><dd><span data-en="D is 1 on termination for nonfinite positions or velocities, vertical component of d above −0.45, H below 0.42, or a force above 160 N on the base or a hip yaw or roll link. First subtract any external push on the base. Otherwise D = 0, including a timeout alone. A nonfinite final reward is replaced by −20 for NaN or −∞ and 0 for +∞.">基座先扣除外加推力。位置或速度出现非有限数、重力方向竖分量大于 −0.45、H 小于 0.42，或基座、髋偏航或髋侧倾连杆受力超过 160 N，任一条件成立即终止，D 取 1。其余为 0，单纯超时也为 0。若总分为 NaN 或 −∞，回填 −20，若为 +∞，回填 0。</span></dd></div>
+      </dl>
+    </div>
+    <div class="reward-group" id="reward-walk">
+      <h3 data-en="Walking score B · modes 0–3">行走分 B · 模式 0–3</h3>
+      <p id="reward-walk-intro"><span data-en="Add the entries below. Only swing clearance, air time and phase require the stand flag to be off. U is measured forward speed in the body frame and V is world vertical velocity. A and Q are the sums of squares of the first two components of Ω and d, respectively.">将本组各行相加。只有摆脚、离地计时和步相三项要求站立标记为 0。记 U 为机身前向实速，V 为世界坐标系下的竖直速度，A 为机身角速度前两分量的平方和，Q 为 d 前两分量的平方和。</span></p>
+      <dl>
+        <div><dt data-en="Speed and offset">速度与常数</dt><dd>3.5 exp(−‖e<sub>v</sub>‖² / 0.12) + 1.5 exp(−e<sub>ω</sub>² / 0.18) + 0.25<span data-en=". Errors compare body-frame planar velocity and angular velocity about the body z axis with their commands.">。误差取机体系平面速度、机身绕自身竖轴的角速度与对应指令之差。</span></dd></div>
+        <div><dt data-en="Posture and height">姿态和高度</dt><dd>0.45 exp(−Q / 0.08) + 0.40 exp(−((H − 0.9114) / 0.085)²).</dd></div>
+        <div><dt data-en="Swing clearance">摆脚净空</dt><dd><span data-en="Each unsupported foot moving horizontally faster than 0.12 adds ">每只非支撑且水平速率大于 0.12 的脚加 </span>(1.15 / 2) exp(−(e / 0.065)²)<span data-en=". Use column 5 of Z for the left foot and 3 for the right. Let z be row 4 and y the higher of rows 5 and 6 ahead. For u &lt; −0.05, take y from row 3 behind. ">。左、右脚分别查 Z 的第 5、3 列。取第 4 行的高度 z，前方第 5、6 行的较大值为 y。若 u &lt; −0.05，改取后方第 3 行作 y。</span><span data-en="Error e = sole elevation − max(z,y) − 0.085 − 0.15 L(y − z,0.20).">误差 e = 足底高度 − max(z,y) − 0.085 − 0.15 L(y − z,0.20)。</span></dd></div>
+        <div><dt data-en="Air time">离地计时</dt><dd><span data-en="At first contact after a swing, add 9 × clip(seconds airborne − 0.28, −0.15, 0.16) per foot. The counter includes the landing step.">每脚在离地后首次恢复支撑时加 9 × clip(离地秒数 − 0.28, −0.15, 0.16)。计时包含重新触地这一拍。</span></dd></div>
+        <div><dt data-en="Phase">步相</dt><dd><span data-en="Expect left support when sin(2πφ) ≤ 0.15 and right support when it is ≥ −0.15. With n mismatched feet, add 0.45 × 0.5 × (1 − n / 2).">当 sin(2πφ) ≤ 0.15 时期望左脚支撑，≥ −0.15 时期望右脚支撑。若有 n 只脚与期望不符，加 0.45 × 0.5 × (1 − n / 2)。</span></dd></div>
+        <div><dt data-en="Arms">双臂</dt><dd><span data-en="M is the mean squared error of eight arm angles against targets for mode, speed and phase. Add 1.05 exp(−M / 0.12) for natural walking, 1.20 exp(−M / 0.12) for compact walking or 2.50 exp(−M / 0.25) for a walking wave.">M 为八个臂轴相对当前模式、速度和步相目标的角度均方误差。自然行走加 1.05 exp(−M / 0.12)，紧凑步态加 1.20 exp(−M / 0.12)，随步挥手加 2.50 exp(−M / 0.25)。</span></dd></div>
+        <div><dt data-en="Standing">站立</dt><dd><span data-en="For a stand command add 0.90 exp(−X / 0.06 − Y / 0.40), plus 0.30 for double support. X is the leg angle mean squared error from standing over 12 axes. Y is the mean squared velocity over all 20 joints.">仅站立指令加 0.90 exp(−X / 0.06 − Y / 0.40)，双足支撑再加 0.30。X 为 12 个腿轴相对站姿的角度均方误差，Y 为全部 20 轴角速度的均方。</span></dd></div>
+        <div><dt data-en="Feet">足部</dt><dd><span data-en="−1.10T − 0.45S − 3.00J. Subtract another 0.35 per unsupported foot with a horizontal force magnitude above 25 N.">−1.10T − 0.45S − 3.00J。每只非支撑且水平合力大于 25 N 的脚再扣 0.35。</span></dd></div>
+        <div><dt data-en="Hips and body">髋与机身</dt><dd><span data-en="If |v| &lt; 0.08 and |ω| &lt; 0.15, subtract 0.25 times the sum of squared yaw and roll angles of both hips. In every walking mode subtract 0.35 [|V| − |U| tan α]⁺² + 0.06A, with slope angle α assigned at spawn.">若 |v| &lt; 0.08 且 |ω| &lt; 0.15，扣除双髋偏航角和侧倾角平方和的 0.25 倍。所有行走模式都扣除 0.35 [|V| − |U| tan α]⁺² + 0.06A。α 是起点标注的坡角。</span></dd></div>
+      </dl>
+    </div>
+    <div class="reward-group" id="reward-skill">
+      <h3 data-en="Stationary score B · modes 4–11">原地动作分 B · 模式 4–11</h3>
+      <p id="reward-skill-intro"><span data-en="Interpolate joint angles, joint velocities, base position and hand positions linearly by progress. Multiply reference velocities by playback rate. Use the earlier base quaternion. Rotate the reference orientation and base-relative hand vectors by the initial heading of the motion.">按进度线性插值参考关节角、角速度、基座位置和手端位置。参考角速度再乘动作播放速率。基座四元数取插值区间左端。参考姿态和手端相对基座的位置按动作起始航向旋转。</span></p>
+      <dl>
+        <div><dt data-en="Joints and offset">关节与常数</dt><dd>2.80 exp(−3E<sub>q</sub>) + 0.55 exp(−0.12E<sub>vel</sub>) + 0.60<span data-en=". Weight squared angle errors by 1.6 per arm axis, 1.4 per knee and 1 elsewhere, then divide by 25.6. Average squared velocity errors over 20 joints.">。位置平方误差按每个臂轴 1.6、每膝 1.4、其余轴 1 加权求和，除以 25.6。速度平方误差对 20 轴取平均。</span></dd></div>
+        <div><dt data-en="Base and hands">基座和手端</dt><dd><span data-en="1.25 exp(−6R) + 0.95 exp(−35h²) + 1.10 exp(−10M). R is 4 times one minus the absolute dot product of the two unit quaternions, with the absolute value capped at 1. Here h is H minus the reference height. M averages squared 3D errors of the two hand vectors relative to the base.">1.25 exp(−6R) + 0.95 exp(−35h²) + 1.10 exp(−10M)。R 为 4 × (1 − 两单位四元数点积绝对值)，点积绝对值限至 1。h 为 H 减去参考高度。M 为双手相对基座的三维位置误差平方范数的均值。</span></dd></div>
+        <div><dt data-en="Foot anchors">固定落点</dt><dd><span data-en="During double support outside recovery add 0.85 exp(−16E). E averages squared horizontal distances from the two starting footholds. Each push step or sudden velocity perturbation sets the recovery counter to 40 steps. Double support during recovery resets the anchors.">双足支撑且不在受扰恢复期时加 0.85 exp(−16E)。E 为两脚相对起始落点的水平距离平方均值。推力持续或突加速度扰动时把恢复计数设为 40 拍，恢复中双足支撑即更新落点。</span></dd></div>
+        <div><dt data-en="Feet">足部</dt><dd><span data-en="−T − 0.50kS − 2.50J. Use k = 0.25 during push recovery and 1 otherwise.">−T − 0.50kS − 2.50J。受扰恢复期 k = 0.25，其他时候 k = 1。</span></dd></div>
+      </dl>
+    </div>
+    <div class="reward-group" id="reward-gait">
+      <h3 data-en="Gait cost G">步态成本 G</h3>
+      <p id="reward-gait-intro"><span data-en="The additional costs G, C and F below describe the final brisk walking stage. All three are off for the first three steps of an episode, on a mode switch and during push recovery. G also requires natural or compact mode and u &gt; 0.12. Sum each set of costs before subtraction.">下列 G、C、F 只说明最终快走训练的附加成本，均在回合前 3 拍、模式切换当拍及受扰恢复期停用。G 还要求自然或紧凑模式且 u &gt; 0.12。各成本分别按分项相加，列出的系数为扣分幅度。</span></p>
+      <dl>
+        <div><dt data-en="Footfall and stance">落脚与支撑</dt><dd><span data-en="Per new contact charge 1.3 L(previous downward speed − 0.45, 2)². Per foot in support on consecutive steps charge 1.2 L(horizontal speed squared, 0.5). Add 0.55 if neither foot supports.">每只刚触地的脚计 1.3 L(上一拍向下速度 − 0.45, 2)²，连续两拍支撑的脚计 1.2 L(水平速率平方, 0.5)。双脚均无支撑计 0.55。</span></dd></div>
+        <div><dt data-en="Load and rotation">载荷与转动</dt><dd><span data-en="0.4 L(sum of positive parts of net vertical foot forces / 800 − 1.6, 2) + 0.24 L(A, 2) + 0.48 L((Y / 0.15)², 1). Y retains 93.5% of its old value and adds 6.5% of current yaw rate error. Reset Y in the three exclusion cases above. Otherwise update it even at low speed.">0.4 L(双脚各自净竖向力正部之和 / 800 − 1.6, 2) + 0.24 L(A, 2) + 0.48 L((Y / 0.15)², 1)。偏航角速误差的平滑值 Y 每拍保留旧值的 93.5%，加入当前误差的 6.5%，仅在上述三种停用情形下清零，低速时仍更新。</span></dd></div>
+        <div><dt data-en="Level posture">平地姿态</dt><dd><span data-en="Only in natural mode with relief below 0.035 over rows 2–9 and columns 2–6 of Z, charge 0.85 L(P1 + P2, 0.75). P1 sums [knee angle − 0.76]⁺² over supporting legs. P2 averages (shoulder roll² + 0.25 elbow angle²) over both arms.">仅自然模式且 Z 第 2–9 行、第 2–6 列高差小于 0.035 时计 0.85 L(P1 + P2, 0.75)。P1 对支撑腿求和 [膝角 − 0.76]⁺²，P2 对双臂取平均（肩侧倾角² + 0.25 肘角²）。</span></dd></div>
+      </dl>
+    </div>
+    <div class="reward-group" id="reward-contact">
+      <h3 data-en="Contact cost C">接触成本 C</h3>
+      <p id="reward-contact-intro"><span data-en="C applies to natural or compact mode with no minimum speed. Peaks and means below span the five 4 ms substeps. Sole marker velocity in G and tangential velocity at individual contacts here are scored separately.">C 适用于自然或紧凑模式，不设最低速度。每拍包含五个 4 毫秒子步。下文的峰值和平均值均跨这五次测量。G 中的足底标记点速度与这里按触点计算的切向速度各自计分。</span></p>
+      <dl>
+        <div><dt data-en="Substep samples">子步采样</dt><dd><span data-en="Use static terrain contacts with upward normal component above 0.5 and positive upward force on the robot. Per substep sum upward forces on the feet as W and on other links as B′. At foot contacts, sum upward force times tangential speed as X and upward force times positive closing speed along the normal as Y. Set W′ = max(W, 80).">取静态地形上法向朝上分量大于 0.5 且对机器人向上施力的接触。每个子步分别累计足部向上力 W 和非足向上力 B′。足部各触点的向上力分别乘该点切向速率、沿法向接近地面的速率正部，再各自求和，得到 X 和 Y。记 W′ = max(W, 80)。</span></dd></div>
+        <div><dt data-en="Peak and slip">峰值和滑动</dt><dd><span data-en="0.85 L(max(W) / 800 − 2.5, 8) + 0.90 L(max(Y / W′) − 0.4, 1.6)² + 1.40 mean(L(X / W′ − 0.04, 1)). Compute ratios before taking peaks or means.">0.85 L(max(W) / 800 − 2.5, 8) + 0.90 L(max(Y / W′) − 0.4, 1.6)² + 1.40 mean(L(X / W′ − 0.04, 1))。先按子步相除，再取峰值或平均值。</span></dd></div>
+        <div><dt data-en="Low support">低支撑</dt><dd><span data-en="Increment n for every consecutive substep with W &lt; 30 N, otherwise reset it. Sum 0.22 L(n / 8, 2) over the five substeps. Carry n across control steps and clear it when C is off.">当 W &lt; 30 N，连续计数 n 每子步加 1，否则清零。每个子步计 0.22 L(n / 8, 2)，五项求和。计数跨控制拍延续，C 停用时清零。</span></dd></div>
+        <div><dt data-en="Self and body">自碰和非足</dt><dd><span data-en="Let I sum normal forces over all self-contacts in a substep. Charge 1.25 [L((max(I) − 30) / 400, 1) + L(mean(I) / 300, 2)] for self-contact. Add 1.10 L((max(B′) − 30) / 600, 2) for non-foot support.">令 I 为子步内所有自接触的法向力之和。自碰计 1.25 [L((max(I) − 30) / 400, 1) + L(mean(I) / 300, 2)]。非足支撑另计 1.10 L((max(B′) − 30) / 600, 2)。</span></dd></div>
+      </dl>
+    </div>
+    <div class="reward-group" id="reward-stride">
+      <h3 data-en="Brisk walking cost F">快走成本 F</h3>
+      <p id="reward-stride-intro"><span data-en="Outside the exclusions above, F requires only u ≥ 0.70. It is computed independently of the gate g that scales the leg correction.">除前述停用条件外，F 只要求 u ≥ 0.70。它与控制腿部动作修正幅度的门控 g 分开计算。</span></p>
+      <dl>
+        <div><dt data-en="Slip">滑动</dt><dd><span data-en="12 mean(L(X / 800, 1.5)) + 8 mean(L(X / W′, 0.22)). The first term uses a fixed reference load. The second uses support measured at each substep.">12 mean(L(X / 800, 1.5)) + 8 mean(L(X / W′, 0.22))。第一项使用固定参考载荷，第二项按各子步支撑力归一化。</span></dd></div>
+        <div><dt data-en="Lean and tracking">倾斜和跟踪</dt><dd>130 L(Q, 0.04) + 6 L((U − u)², 0.25) + 0.60 L(e<sub>ω</sub>², 2). <span data-en="Use instantaneous yaw rate error here.">这里的偏航角速误差直接取当前值。</span></dd></div>
+      </dl>
+    </div>
+  </section>
+  <section id="references" class="endmatter">
+    <h2 data-en="References">参考文献</h2>
+    <ol class="references" lang="en">
+      <li id="ref-1"><span class="refnum">[1]</span><div>J. L. Schönberger and J.-M. Frahm. <a href="https://openaccess.thecvf.com/content_cvpr_2016/papers/Schonberger_Structure-From-Motion_Revisited_CVPR_2016_paper.pdf" target="_blank" rel="noopener noreferrer">Structure-from-Motion Revisited</a>. <i>CVPR, 2016</i>.</div></li>
+      <li id="ref-2"><span class="refnum">[2]</span><div>P. E. Debevec, C. J. Taylor and J. Malik. <a href="https://people.eecs.berkeley.edu/~malik/papers/debevecTM96.pdf" target="_blank" rel="noopener noreferrer">Modeling and Rendering Architecture from Photographs: A Hybrid Geometry- and Image-Based Approach</a>. <i>SIGGRAPH, 1996</i>.</div></li>
+      <li id="ref-3"><span class="refnum">[3]</span><div>B. Kerbl et al. <a href="https://arxiv.org/pdf/2308.04079" target="_blank" rel="noopener noreferrer">3D Gaussian Splatting for Real-Time Radiance Field Rendering</a>. <i>ACM TOG, 2023</i>.</div></li>
+      <li id="ref-4"><span class="refnum">[4]</span><div>V. Ye et al. <a href="https://jmlr.org/papers/v26/24-1476.html" target="_blank" rel="noopener noreferrer">gsplat: An Open-Source Library for Gaussian Splatting</a>. <i>JMLR, 2025</i>.</div></li>
+      <li id="ref-5"><span class="refnum">[5]</span><div>E. Todorov, T. Erez and Y. Tassa. <a href="https://www.roboti.us/lab/papers/TodorovIROS12.pdf" target="_blank" rel="noopener noreferrer">MuJoCo: A Physics Engine for Model-Based Control</a>. <i>IROS, 2012</i>.</div></li>
+      <li id="ref-6"><span class="refnum">[6]</span><div>M. Gleicher. <a href="https://graphics.cs.wisc.edu/Papers/1998/Gle98/retarget-preprint.pdf" target="_blank" rel="noopener noreferrer">Retargetting Motion to New Characters</a>. <i>SIGGRAPH, 1998</i>.</div></li>
+      <li id="ref-7"><span class="refnum">[7]</span><div>L. Kovar, M. Gleicher and J. Schreiner. <a href="https://research.cs.wisc.edu/graphics/Gallery/kovar.vol/Cleanup/cleanup.pdf" target="_blank" rel="noopener noreferrer">Footskate Cleanup for Motion Capture Editing</a>. <i>SCA, 2002</i>.</div></li>
+      <li id="ref-8"><span class="refnum">[8]</span><div>X. B. Peng et al. <a href="https://arxiv.org/pdf/1804.02717" target="_blank" rel="noopener noreferrer">DeepMimic: Example-Guided Deep Reinforcement Learning of Physics-Based Character Skills</a>. <i>ACM TOG, 2018</i>.</div></li>
+      <li id="ref-9"><span class="refnum">[9]</span><div>J. Schulman et al. <a href="https://arxiv.org/pdf/1707.06347" target="_blank" rel="noopener noreferrer">Proximal Policy Optimization Algorithms</a>. <i>arXiv:1707.06347, 2017</i>.</div></li>
+      <li id="ref-10"><span class="refnum">[10]</span><div>J. Schulman et al. <a href="https://arxiv.org/pdf/1506.02438" target="_blank" rel="noopener noreferrer">High-Dimensional Continuous Control Using Generalized Advantage Estimation</a>. <i>ICLR, 2016</i>.</div></li>
+      <li id="ref-11"><span class="refnum">[11]</span><div>L. Pinto et al. <a href="https://arxiv.org/pdf/1710.06542" target="_blank" rel="noopener noreferrer">Asymmetric Actor Critic for Image-Based Robot Learning</a>. <i>RSS, 2018</i>.</div></li>
+      <li id="ref-12"><span class="refnum">[12]</span><div>N. Rudin et al. <a href="https://proceedings.mlr.press/v164/rudin22a.html" target="_blank" rel="noopener noreferrer">Learning to Walk in Minutes Using Massively Parallel Deep Reinforcement Learning</a>. <i>CoRL, 2021</i>.</div></li>
+      <li id="ref-13"><span class="refnum">[13]</span><div>K. Cho et al. <a href="https://aclanthology.org/D14-1179/" target="_blank" rel="noopener noreferrer">Learning Phrase Representations using RNN Encoder–Decoder for Statistical Machine Translation</a>. <i>EMNLP, 2014</i>.</div></li>
+      <li id="ref-14"><span class="refnum">[14]</span><div>A. A. Rusu et al. <a href="https://arxiv.org/pdf/1511.06295" target="_blank" rel="noopener noreferrer">Policy Distillation</a>. <i>arXiv:1511.06295, 2015</i>.</div></li>
+      <li id="ref-15"><span class="refnum">[15]</span><div>S. Ross, G. J. Gordon and J. A. Bagnell. <a href="https://proceedings.mlr.press/v15/ross11a.html" target="_blank" rel="noopener noreferrer">A Reduction of Imitation Learning and Structured Prediction to No-Regret Online Learning</a>. <i>AISTATS, 2011</i>.</div></li>
+      <li id="ref-16"><span class="refnum">[16]</span><div>T. Johannink et al. <a href="https://arxiv.org/pdf/1812.03201" target="_blank" rel="noopener noreferrer">Residual Reinforcement Learning for Robot Control</a>. <i>ICRA, 2019</i>.</div></li>
+      <li id="ref-17"><span class="refnum">[17]</span><div>X. Cheng et al. <a href="https://arxiv.org/pdf/2309.14341" target="_blank" rel="noopener noreferrer">Extreme Parkour with Legged Robots</a>. <i>ICRA, 2024</i>.</div></li>
+      <li id="ref-18"><span class="refnum">[18]</span><div>A. Allshire et al. <a href="https://arxiv.org/pdf/2505.03729" target="_blank" rel="noopener noreferrer">Visual Imitation Enables Contextual Humanoid Control</a>. <i>arXiv:2505.03729, 2025</i>.</div></li>
+      <li id="ref-19"><span class="refnum">[19]</span><div>S. Yin et al. <a href="https://arxiv.org/pdf/2509.20322" target="_blank" rel="noopener noreferrer">VisualMimic: Visual Humanoid Loco-Manipulation via Motion Tracking and Generation</a>. <i>arXiv:2509.20322, 2025</i>.</div></li>
+      <li id="ref-20"><span class="refnum">[20]</span><div>S. Hu et al. <a href="https://arxiv.org/pdf/2610.09117" target="_blank" rel="noopener noreferrer">Workhorse: Learning Robust Whole-Body Humanoid Loco-Manipulation from Human Data</a>. <i>arXiv:2610.09117, 2026</i>.</div></li>
+    </ol>
+    <h3 id="sources" data-en="Visual sources">影像来源</h3>
+    <p id="film-sources"><span data-en="For the film design and practical performance, see ">影片设计与现场操演见 </span><a href="https://www.businessinsider.com/interstellar-how-tars-was-built-2015-3" target="_blank" rel="noopener noreferrer"><span data-en="the interview with special effects supervisor Scott Fisher">机械特效主管 Scott Fisher 访谈</span></a><span data-en=", ">、</span><a href="https://www.artofvfx.com/interstellar-paul-franklin-vfx-supervisor-double-negative/" target="_blank" rel="noopener noreferrer"><span data-en="the interview with VFX supervisor Paul Franklin">视效总监 Paul Franklin 访谈</span></a><span data-en=", ">、</span><a href="https://www.esquire.com/entertainment/movies/a31361/bill-irwin-tars-interstellar/" target="_blank" rel="noopener noreferrer"><span data-en="the interview with Bill Irwin">Bill Irwin 访谈</span></a><span data-en=" and ">及 </span><a href="https://www.wired.com/2014/11/interstellar-droids/" target="_blank" rel="noopener noreferrer"><span data-en="the making-of feature in Wired">《连线》制作报道</span></a><span data-en=".">。</span></p>
+    <p id="room-sources"><span data-en="We filmed the route from the west path to the door of Room 314 on a phone. We modeled the classroom beyond the door for simulation.">二教实拍画面取自项目组沿西侧步道到 314 门外拍摄的手机视频。门后的教室为仿真建模。</span></p>
+  </section>
+  <section id="experience" class="endmatter">
+    <h2 data-en="Live demo">交互演示</h2>
+  <figure class="clips" aria-label="三段仿真实录" data-en-label="Three simulation clips">
+    <div class="film-track" tabindex="0">
+      <figure>
+        <video data-clip="walk" controls muted playsinline preload="none" poster="media/walk-sm.webp" width="880" height="440" aria-label="西侧步道，连续行走。" data-en-label="Walking on the west path."></video>
+        <figcaption data-en="Walking on the west path.">西侧步道，连续行走。</figcaption>
+      </figure>
+      <figure>
+        <video data-clip="roll" controls muted playsinline preload="none" poster="media/roll-sm.webp" width="880" height="440" aria-label="收拢机身，前翻后起身。" data-en-label="Forward roll and recovery."></video>
+        <figcaption data-en="Forward roll and recovery.">收拢机身，前翻后起身。</figcaption>
+      </figure>
+      <figure>
+        <video data-clip="climb" controls muted playsinline preload="none" poster="media/climb-sm.webp" width="880" height="440" aria-label="从中庭向上，逐级落脚。" data-en-label="Climbing the atrium stairs."></video>
+        <figcaption data-en="Climbing the atrium stairs.">从中庭向上，逐级落脚。</figcaption>
+      </figure>
+    </div>
+    <button id="previous" class="round" type="button" aria-label="上一段" data-en-label="Previous clip"><svg class="back"><use href="#arrow"/></svg></button>
+    <button id="next" class="round" type="button" aria-label="下一段" data-en-label="Next clip"><svg><use href="#arrow"/></svg></button>
+  </figure>
+    <p id="interaction"><span data-en="Start on the west path. Hold ">从西侧步道出发。按 </span><kbd>W</kbd><span data-en=" to walk, steer with "> 前进，</span><kbd>A</kbd><span data-en=" and "> 和 </span><kbd>D</kbd><span data-en=", and toggle "> 转向，</span><kbd>G</kbd><span data-en=" to wave as you go. Release the direction keys and press "> 边走边挥手。想看完整路线，松开方向键，按 </span><kbd>M</kbd><span data-en=" to follow the route. Press it again to take over."> 开启自动导航，再按一次即可接管。</span></p>
+    <div class="launch-links"><a href="play/" data-en="Drive TARS ↗">亲自操控 ↗</a><a href="play/?story=1" data-en="Go to Room 314 ↗">自动前往 314 ↗</a><a href="./#gesture" data-local data-en="Explore the wave ↗">拆解挥手动作 ↗</a></div>
+  </section>
+  <footer><a href="./" data-local >← TARS comes to PKU</a><a href="#summary" data-en="Back to top ↑">回到页首 ↑</a></footer>
+</main>
+<dialog id="lightbox" aria-labelledby="lightbox-title">
+  <div class="lightbox-top">
+    <b id="lightbox-title"></b>
+    <button id="close-lightbox" type="button" aria-label="关闭" data-en-label="Close"><svg aria-hidden="true"><use href="#cross"/></svg></button>
+  </div>
+  <div class="pan">
+    <button id="toggle-size" type="button" aria-describedby="zoomed" aria-label="查看细节" data-en-label="Show detail" aria-pressed="false"><img alt="" id="zoomed"></button>
+  </div>
+</dialog>
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="icon" type="image/svg+xml" href="./assets/site-mark.svg" />
+    <link rel="preload" as="fetch" crossorigin href="./wasm/mujoco.wasm" />
+    <link rel="preload" as="fetch" crossorigin href="./wasm/ort-wasm-simd-threaded.wasm" />
+    <link rel="preload" as="fetch" crossorigin href="./assets/classroom_campus.xml" />
+    <link rel="preload" as="fetch" crossorigin href="./assets/classroom_world.json" />
+    <title>TARS comes to PKU · 实时仿真</title>
+    <style>body{color:#1d1d1f;background:#fff;margin:0}[hidden]{display:none!important}</style>
+    <script type="module" crossorigin src="./assets/index-Dnhuzo3S.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/three-N08XVK3L.js">
+    <link rel="stylesheet" crossorigin href="./assets/index-BfeEXQ0g.css">
+  </head>
+  <body>
+    <canvas id="viewport" aria-label="TARS 在北大二教的实时仿真画面"></canvas>
+    <div id="overlay-layer"></div>
+    <main id="loading-overlay" class="loading-overlay">
+      <a id="loading-home" href="../" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3m8-8-8 8 8 8"/></svg>
+        返回项目
+      </a>
+      <div class="loading-info">
+        <div class="loading-identity"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>TARS <span id="loading-zone"></span></div>
+        <h1>北大二教 <span>314</span></h1>
+        <p class="loading-hint">
+          <span class="desktop-hint">按 <kbd>W</kbd> 前进，<kbd>A</kbd> <kbd>D</kbd> 转向，<kbd>M</kbd> 自动去上课。</span>
+          <span class="touch-hint">滑动左侧方向盘行走，或点「自动上课」。</span>
+        </p>
+        <div class="loading-preview" aria-hidden="true"></div>
+        <div class="loading-bar-track"><div id="loading-bar"></div></div>
+        <div id="loading-status" role="status">正在启动物理引擎与控制策略…</div>
+        <section id="launch-error" role="alert" hidden>
+          <h2>未能启动仿真</h2>
+          <p id="launch-message"></p>
+          <button id="launch-again">重新加载</button>
+          <a id="launch-smooth" hidden>试试流畅模式</a>
+          <a id="launch-film" href="../#demo" hidden>看原速实录</a>
+        </section>
+        <noscript>请开启 JavaScript 以运行实时仿真。</noscript>
+      </div>
+    </main>
+    <script>
+      document.getElementById('launch-again').onclick = () => location.reload();
+      const smooth = new URL(location.href);
+      // Localize before loading the 3D bundle. The failure screen also works
+      // when the browser cannot initialize WebGL.
+      if (smooth.searchParams.get('lang') === 'en') {
+        document.documentElement.lang = 'en';
+        document.title = 'TARS comes to PKU · Live simulation';
+        document.getElementById('viewport').setAttribute('aria-label', 'Live simulation at PKU Teaching Building 2');
+        document.getElementById('loading-home').lastChild.nodeValue = ' Back to project';
+        document.querySelector('.loading-info h1').firstChild.nodeValue = 'PKU · Room ';
+        document.querySelector('.desktop-hint').innerHTML =
+          '<kbd>W</kbd> forward, <kbd>A</kbd> <kbd>D</kbd> turn, <kbd>M</kbd> for Auto.';
+        document.querySelector('.touch-hint').textContent = 'Drag the pad to walk or tap Auto for Room 314.';
+        document.getElementById('loading-status').textContent = 'Starting physics and control…';
+        document.querySelector('#launch-error h2').textContent = 'Could not start the simulation';
+        document.getElementById('launch-again').textContent = 'Reload';
+        document.getElementById('launch-smooth').textContent = 'Try Smooth';
+        document.getElementById('launch-film').textContent = 'Watch video';
+      }
+      if (!smooth.searchParams.has('capture') && smooth.searchParams.get('quality') !== 'smooth') {
+        smooth.searchParams.set('quality', 'smooth');
+        document.getElementById('launch-smooth').href = smooth.href;
+        document.getElementById('launch-smooth').hidden = false;
+      }
+      // The standalone classroom package has no parent site.
+      if (/\/play\/(index\.html)?$/.test(location.pathname)) {
+        if (smooth.searchParams.get('lang') === 'en') {
+          document.getElementById('loading-home').href = '../?lang=en';
+          document.getElementById('launch-film').href = '../?lang=en#demo';
+        }
+        document.getElementById('loading-overlay').style.setProperty('--poster', 'url("' + new URL('./assets/site-loading.webp', document.baseURI).href + '")');
+        document.getElementById('loading-home').hidden = window.self !== window.top;
+        document.getElementById('launch-film').hidden = window.self !== window.top;
+      }
+    </script>
+  </body>
+</html>

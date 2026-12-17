@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fdfbf7">
+  <title>TARS comes to PKU · 实拍三维机位</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/site-mark.svg">
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/postprocessing/Pass.js":"./vendor/Pass.js","@sparkjsdev/spark":"./vendor/spark.module.min.js"}}</script>
+</head>
+<body>
+  <header class="bar">
+    <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><path fill="currentColor" stroke="none" d="M1 2h6.8v24H1zm9 0h6.8v32H10zm9 0h6.8v32H19zm9 0h6.8v24H28z"/></svg>TARS</div>
+    <h1>实拍三维机位</h1>
+    <a class="home" href="../../#scene" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3m8-8-8 8 8 8"/></svg>返回项目</a>
+  </header>
+  <main>
+    <section class="list" aria-label="拍摄区域">
+      <div class="eyebrow">PKU 314 <i></i> 3DGS</div>
+      <h2 id="region-title">北大二教</h2>
+      <nav aria-labelledby="region-title"></nav>
+    </section>
+    <section class="stage" aria-label="可交互三维重建">
+      <div id="frame">
+        <canvas id="view" aria-label="三维高斯渲染，拖动改变视点" tabindex="0"></canvas>
+      </div>
+      <div class="status" role="status" aria-live="polite">正在打开实拍三维机位…</div>
+    </section>
+    <aside>
+      <div class="details">
+        <div class="eyebrow">拍摄区域 <i></i> <span id="index">—</span></div>
+        <h2 id="region">—</h2>
+        <p><span id="anchors"></span> 个标定机位 · <span id="size"></span> MB</p>
+      </div>
+      <div class="picker">
+        <button id="prev" aria-label="上一区域" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+        <label class="select"><select id="select" aria-label="拍摄区域" disabled><option>读取机位…</option></select>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg>
+        </label>
+        <button id="next" aria-label="下一区域" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+      </div>
+      <section class="time">
+        <label for="time">原片时间</label><output id="clock" for="time">—</output>
+        <input id="time" type="range" min="0" max="1" step="0.01" value="0" disabled>
+        <div class="limits"><span id="start"></span><span id="end"></span></div>
+      </section>
+      <button id="reset" type="button" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6m-5.5-1a9 9 0 1 1 .6 7"/></svg>回到拍摄视角
+      </button>
+      <div class="help">
+        <p>拖动时间轴，沿手机拍摄路线移动。</p>
+        <p>拖动转头，按住 Shift 拖动平移，滚轮前后移动。双指可平移和缩放。</p>
+      </div>
+      <p class="brief">拖动转头 · 双指平移或缩放</p>
+    </aside>
+  </main>
+  <script>
+    const params = new URLSearchParams(location.search);
+    if (params.get('follow') === '1') document.body.classList.add('follow');
+    if (params.get('lang') === 'en') document.querySelector('.home').search = '?lang=en';
+    if (new URL('../', location.href).pathname.endsWith('/play/')) document.querySelector('.home').hidden = false;
+  </script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

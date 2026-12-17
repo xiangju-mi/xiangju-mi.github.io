@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fdfbf7">
+  <meta name="description" content="让《星际穿越》中的 TARS 走进北大二教。在实拍重建的物理仿真中控制四柱机器人，登上 62 级台阶，推门进入 314 教室。">
+  <title>TARS comes to PKU</title>
+  <link rel="icon" type="image/svg+xml" href="media/mark.svg">
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="home.css">
+  <link rel="stylesheet" href="wave.css">
+  <script src="site.js" defer fetchpriority="high"></script>
+  <script src="wave.js" defer></script>
+  <script src="home.js" defer fetchpriority="high"></script>
+  <link rel="preload" href="fonts/playfair-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/playfair-display.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/paper.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" as="image" href="media/poster.webp" fetchpriority="high">
+</head>
+<body>
+<svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <symbol id="up-right" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+ <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></symbol>
+ <symbol id="play-tri" viewBox="0 0 24 24"><path d="M6 3.8v16.4L20 12Z" fill="currentColor" stroke="currentColor" stroke-linejoin="round"/></symbol>
+ <symbol id="pause-bars" viewBox="0 0 24 24"><path d="M8 4v16m8-16v16" stroke-width="3.5"/></symbol>
+ <symbol id="chev" viewBox="0 0 24 24"><path d="m8.5 5 7 7-7 7"/></symbol>
+ <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+ <symbol id="wide" viewBox="0 0 24 24"><path d="M3 9V3h6M15 3h6v6M3 15v6h6m6 0h6v-6"/></symbol>
+ <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+</svg>
+<a class="skip" href="#main" data-en="Skip to content">跳至正文</a>
+<nav class="nav" aria-label="站点导航" data-en-label="Site navigation">
+  <a href="#top" class="name" aria-label="TARS comes to PKU · 回到页首" data-en-label="TARS comes to PKU home">
+    <svg viewBox="0 0 36 36" aria-hidden="true"><path stroke="none" fill="currentColor" d="M1 8h6v19H1zm9-4h6v29h-6zm9-2h6v31h-6zm9 2h6v21h-6z"/></svg><span>TARS</span>
+  </a>
+  <button type="button" class="menu" data-en="Index" aria-expanded="false" aria-controls="links">目录</button>
+  <div id="links">
+    <a href="#method" data-en="Method">方法</a>
+    <a href="#scene" data-en="Scene">重建</a>
+    <a href="#body" data-en="Motion">动作</a>
+    <a href="#training" data-en="Experts">专家</a>
+    <a href="#integration" data-en="Distillation">蒸馏</a>
+    <a href="#demo" data-en="Demos">演示</a>
+    <a href="method.html" data-local data-en="Report">技术报告</a>
+    <button id="lang" type="button" lang="en">EN</button>
+  </div>
+  <a class="nav-try" href="#try" data-en="Pick a start">选择起点</a>
+</nav>
+<main id="main">
+  <section class="hero" id="top" aria-labelledby="title">
+    <div class="hero-copy">
+      <h1 id="title" lang="en" class="wordmark"><span>TARS</span> <i>comes to</i> <span>PKU</span></h1>
+      <p class="sub"><span data-en="Bringing TARS from Interstellar to Peking University. ">让《星际穿越》里的 TARS 走进北大二教。</span><span data-en="A real building reconstructed for interactive robot control.">从实景三维重建到四柱机器人的运动控制。</span></p>
+      <div class="hero-actions">
+        <a id="play-now" class="cta primary" href="play/"><span data-en="Take control">亲自操控</span><svg><use href="#arrow"/></svg></a>
+        <a id="watch" class="cta" href="media/motion.mp4" data-film="0"><svg><use href="#play-tri"/></svg><span data-en="Watch simulation">观看仿真</span><time>1:58</time></a>
+      </div>
+      <div class="hero-research">
+        <a href="method.html" data-local data-en="Read report">阅读报告</a>
+        <a href="report.pdf" class="pdf" download>PDF <svg><use href="#download"/></svg></a>
+        <a href="#method" data-en="Method">方法总览</a>
+      </div>
+    </div>
+    <div class="hero-stage">
+      <div class="model">
+        <video id="robot" width="1088" height="1088" muted loop playsinline preload="none" poster="media/poster.webp"
+          aria-label="TARS 走路、前翻、起身的白棚仿真实录" data-en-label="Studio render of a simulated walk, roll and recovery" disablepictureinpicture></video>
+      </div>
+      <div class="motion">
+        <div class="progress">
+          <button id="reel-toggle" class="round" aria-label="暂停动作" type="button"><svg><use href="#pause-bars"/></svg></button>
+          <input type="range" id="pose" min="0" max="749" step="1" value="0" aria-label="拖动查看动作，方向键逐帧" data-en-label="Scrub motion. Use arrow keys to step by frame">
+          <output id="position" for="pose">0.00</output>
+        </div>
+        <div class="chapters-small" role="group" aria-label="跳转到动作" data-en-label="Jump to motion">
+          <button type="button" data-pose="6" aria-current="true" data-en="Stride">迈步</button>
+          <button type="button" data-pose="309" data-en="Roll">前翻</button>
+          <button type="button" data-pose="409" data-en="Rise">起身</button>
+          <button type="button" data-pose="513" data-en="Resume">继续走</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="method" class="section essay frontispiece" aria-labelledby="method-title">
+    <div class="section-title">
+      <p class="eyebrow" data-en="Overview">方法总览</p>
+      <h2 id="method-title" data-en="Getting TARS to Room 314">让 TARS 走进 314</h2>
+      <p class="lede"><span data-en="Our phone recording stops at a closed door on the third floor. We put the robot’s goal just beyond it. To get there, TARS has to follow the west path, climb 62 steps and push the door open with one of its four columns.">我们的手机录像停在三楼一扇紧闭的门前。给 TARS 的目标在门后。要到达那里，它得走过西侧步道，登上 62 级台阶，再用一根外柱把门推开。</span></p>
+    </div>
+    <figure class="study" data-diagram="system">
+      <button class="plate-view" type="button" aria-haspopup="dialog" aria-label="查看大图，从实拍到自主通行" data-en-label="View full figure, From video to traversal">
+        <picture>
+          <source type="image/svg+xml" media="(max-width:740px)" width="354" height="760" srcset="media/system-small.svg">
+          <img src="media/system.svg" width="1120" height="560" loading="lazy" alt="手机影像与四柱机体两路汇合。右侧将西门台阶的几何线框与仿真画面对齐。" data-en-alt="Phone footage and the articulated robot meet in simulation. A wireframe aligns with a rendered view of the entrance.">
+        </picture>
+      </button>
+      <figcaption><span data-en="Video supplies the appearance of the building. The renderer, the physics engine and the policy share the same tread geometry. It determines what the viewer sees, where a foot lands and what height the controller senses.">手机影像给出建筑的外观。我们把每一级踏面同时交给渲染器、物理引擎和策略。画面里看见的台阶、脚下踩到的台阶和策略读到的高度都来自这套几何。</span></figcaption>
+    </figure>
+  </section>
+
+  <section id="scene" class="section essay band" aria-labelledby="scene-title">
+    <div class="section-title">
+      <p class="eyebrow part-mark"><span class="part-name" lang="zh-CN">三维重建</span><span lang="en">3D Reconstruction</span></p>
+      <h2 id="scene-title" data-en="From a phone video to a 3D scene">从手机视频到三维场景</h2>
+      <p class="lede"><span data-en="We recover the camera path and project the footage onto walls and steps. Local 3D Gaussians capture how details such as glass reflections change as the camera moves. Switch between the three stages below while keeping the camera fixed.">沿拍摄路线标定相机后，我们把实拍影像投到墙面和台阶上。在玻璃、门帘等细节丰富的区域，用局部三维高斯表示随视角变化的外观。切换下方三层画面，可以看到同一机位下每一步带来的变化。</span></p>
+    </div>
+    <div class="mid"><div class="stages">
+        <div class="stage-view">
+          <img id="pass-image" width="1280" height="780" loading="lazy" src="media/stage-portal-composite.webp" alt="西门门廊合成">
+          <div class="stage-tabs" role="group" aria-label="对比不同地点" data-en-label="Compare locations">
+            <button type="button" data-sample="portal" aria-current="true" data-en="Entrance">门廊</button>
+            <button type="button" data-sample="atrium" data-en="Atrium">中庭</button>
+            <button type="button" data-sample="stairs" data-en="Stairs">折返梯</button>
+            <button type="button" data-sample="gallery" data-en="Gallery">展廊</button>
+          </div>
+        </div>
+        <div class="pass-picker">
+          <div class="passes" role="group" aria-label="启用渲染层" data-en-label="Rendering stage">
+            <button type="button" data-layer="native"><span data-en="Mesh">基础网格</span></button>
+            <button type="button" data-layer="projection"><span data-en="Projection">实拍投影</span></button>
+            <button type="button" data-layer="composite" aria-current="true"><span data-en="3DGS">局部高斯</span></button>
+          </div>
+          <p class="pass-info" id="pass-info" aria-live="polite"></p>
+        </div>
+      </div></div>
+    <div class="more-links"><a href="method.html#comparison" data-local class="more" data-en="Compare video frames and renders">对照实拍帧与渲染</a></div>
+  </section>
+
+  <section id="body" class="section essay" aria-labelledby="body-title">
+    <div class="section-title">
+      <p class="eyebrow part-mark"><span class="part-name" lang="zh-CN">参考动作生成</span><span lang="en">Motion Reference Generation</span></p>
+      <h2 id="body-title" data-en="How four columns take a step">四根柱子如何迈步</h2>
+      <p class="lede"><span data-en="With its columns together, TARS stands 1.8 m tall. We give each inner column six joints to form a leg. Four joints in each outer column let it rise like an arm or plant its tip on the ground.">TARS 合拢时高 1.8 米。我们把中间两根柱子建成腿，每条腿有六个转轴。两侧各有四个转轴，外柱既能像手臂一样抬起，也能向下撑地。</span></p>
+    </div>
+    <figure class="study" data-diagram="anatomy">
+      <button class="plate-view" type="button" aria-haspopup="dialog" aria-label="查看大图，四柱机身与关节" data-en-label="View full figure, Four columns and their joints">
+        <picture>
+          <source type="image/svg+xml" media="(max-width:740px)" width="354" height="590" srcset="media/anatomy-small.svg">
+          <img src="media/anatomy.svg" width="960" height="500" loading="lazy" alt="四柱模型的合拢姿态与关节分解图。" data-en-alt="The assembled model and an exploded view of its joints.">
+        </picture>
+      </button>
+      <figcaption><span data-en="The knee axis sits behind the line from hip to ankle. A small bend initially lengthens the leg. We set the target for the sole first, then solve for the joint angles.">当膝轴藏在髋踝连线后方时，轻微屈膝反而会把整条腿拉长。我们先确定脚底要落在哪里，再反求各个关节的角度。</span></figcaption>
+    </figure>
+    <details class="knee-study" hidden>
+      <summary><span data-en="Try bending the knee">拖动膝关节试试看</span></summary>
+      <div class="knee-lab">
+        <svg class="knee-leg" viewBox="0 0 225 232" role="img" aria-label="侧视图。蓝色连杆连接髋、膝、踝，赭色标尺量出髋踝距离。" data-en-label="Side view. Blue links join the hip, knee and ankle. The ochre line measures the hip-to-ankle span.">
+          <path class="knee-ghost"/>
+          <path class="knee-arc"/>
+          <path class="knee-bar"/>
+          <path class="knee-links"/>
+          <path class="knee-ticks"/>
+          <path class="knee-span"/>
+          <circle r="6"/><circle r="6"/><circle r="6"/>
+          <text x="135" y="24" text-anchor="end" data-en="Hip">髋</text>
+          <text x="111" y="100" text-anchor="end" data-en="Knee">膝</text>
+          <text class="knee-foot" text-anchor="middle" data-en="Ankle">踝</text>
+        </svg>
+        <div class="knee-values">
+          <label for="knee-angle"><span data-en="Knee bend">屈膝角度</span><b class="knee-deg" aria-hidden="true"></b></label>
+          <span><span data-en="Hip to ankle">髋踝距离</span><output for="knee-angle" aria-live="off"></output></span>
+        </div>
+        <div class="knee-plot">
+          <svg viewBox="0 0 360 155" role="img" aria-label="髋踝距离从 77 厘米增至约 80.19 厘米，屈膝超过 32.4 度后逐渐缩短。" data-en-label="Hip-to-ankle distance increases from 77 cm to about 80.19 cm, then decreases past 32.4 degrees.">
+            <path class="knee-grid" d="M34 34H338 M34 144H338"/>
+            <path class="knee-baseline" d="M34 67H338"/>
+            <g text-anchor="end"><text x="25" y="39">80</text><text x="25" y="72">77</text><text x="25" y="149">70</text></g>
+            <path class="knee-peak"/>
+            <text x="162" y="19" data-en="Peak 80.19 cm">最长 80.19 cm</text>
+            <path class="knee-curve"/>
+            <path class="knee-cursor"/>
+            <path class="knee-point" d="M0 -5.5a5.5 5.5 0 1 0 0 11a5.5 5.5 0 1 0 0 -11"/>
+          </svg>
+          <div class="knee-slider">
+            <input type="range" id="knee-angle" min="0" max="90" step="0.1" value="0">
+            <div aria-hidden="true"><span>0°</span><span>32.4°</span><span>90°</span></div>
+          </div>
+        </div>
+      </div>
+    </details>
+    <div class="more-links"><a href="method.html#links-body" data-local class="more" data-en="Explore the kinematics">查看关节与运动学</a></div>
+  </section>
+
+  <section id="gesture" class="section essay band" aria-labelledby="gesture-title">
+    <div class="section-title">
+      <p class="eyebrow" data-en="Reference motion">参考动作</p>
+      <h2 id="gesture-title" data-en="Four columns, one wave">一次挥手，四根柱子</h2>
+      <p class="lede"><span data-en="Film clips and interviews with the crew show how the columns unfold. We used those observations to design a greeting for the campus. The right elbow bends first, then the shoulder lifts the column. To keep both feet planted, the body shifts slightly to the left.">电影镜头和主创访谈让我们理解了四根柱子如何开合。我们据此为校园里的 TARS 编排了一次问候。右肘先弯，整根外柱随肩抬起。为让双脚留在原地，身体还要稍稍向左移。</span></p>
+    </div>
+    <figure class="mid reference-study">
+      <div class="gesture-study" role="group" aria-label="站立挥手参考动作" data-en-label="Standing wave reference">
+        <div class="wave-view">
+          <div class="wave-scene">
+            <svg class="wave-model" viewBox="0 0 320 320" aria-hidden="true">
+              <defs class="wave-steel"></defs>
+              <path class="wave-floor"></path>
+              <path class="wave-path"></path>
+              <use class="wave-pose" width="320" height="320"></use>
+              <g class="wave-dots">
+                <circle class="wave-shoulder" r="4.5"></circle>
+                <rect class="wave-elbow" x="-4.1" y="-4.1" width="8.2" height="8.2" rx="1"></rect>
+                <circle class="wave-tip" r="4.5"></circle>
+              </g>
+            </svg>
+            <button type="button" class="wave-reload" hidden data-en="Reload pose">重新载入</button>
+          </div>
+          <div class="wave-readout">
+            <dl class="wave-values" aria-live="polite" aria-atomic="true">
+              <div><dt data-en="Shoulder roll">右肩侧摆</dt><dd>−95.68°</dd></div>
+              <div><dt data-en="Elbow">右肘屈伸</dt><dd>−85.92°</dd></div>
+              <div><dt data-en="Tip height">右柱尖高度</dt><dd>2.197 m</dd></div>
+            </dl>
+            <svg class="wave-chart" role="img" aria-label="右肩和右肘的参考角" data-en-label="Right shoulder roll and elbow reference angles"></svg>
+          </div>
+        </div>
+        <div class="wave-steps" role="radiogroup" aria-label="参考时刻" data-en-label="Reference time">
+          <button type="button" role="radio" aria-checked="false" tabindex="-1"><span data-en="Ready">站立</span><small>0.00 s</small></button>
+          <button type="button" role="radio" aria-checked="false" tabindex="-1"><span data-en="Fold">屈肘</span><small>0.62 s</small></button>
+          <button type="button" role="radio" aria-checked="true" tabindex="0"><span data-en="Up">上摆</span><small>1.88 s</small></button>
+          <button type="button" role="radio" aria-checked="false" tabindex="-1"><span data-en="Out">外摆</span><small>2.32 s</small></button>
+          <button type="button" role="radio" aria-checked="false" tabindex="-1"><span data-en="Lower">回落</span><small>3.40 s</small></button>
+        </div>
+      </div>
+      <figcaption><span data-en="Drag across the curves or select one of the five poses. The tip reaches its highest point before it swings farthest out.">沿曲线拖动，或选择五个关键姿态之一。右柱尖先到达最高点，随后才摆到最外侧。</span></figcaption>
+    </figure>
+    <div class="more-links"><a href="method.html#motion" data-local class="more" data-en="See how we design a crutch step and a wave">查看撑行与挥手的动作设计</a></div>
+  </section>
+
+  <section class="section essay" id="roll-reference" aria-labelledby="roll-title">
+    <div class="section-title">
+      <p class="eyebrow" data-en="Motion tracking">动作跟踪</p>
+      <h2 id="roll-title" data-en="Through a full turn">支点从双脚移到肩背</h2>
+      <p class="lede"><span data-en="During a roll, the timing of shoulder contact determines whether the body can carry its momentum through the second half of the turn. We solve for a full rotation in simulation. Every 20 ms a dedicated controller checks pose and velocity and adjusts the joint targets.">前翻时，肩部触地的时机决定了机身能否顺势转过后半圈。我们在仿真中求出一条完整的翻转轨迹。执行时，专用控制器每隔 20 毫秒检查姿态和速度，修正下一拍的关节目标。</span></p>
+    </div>
+    <figure class="study" data-diagram="rollref">
+      <button class="plate-view" type="button" aria-haspopup="dialog" aria-label="查看大图，前翻轨迹与反馈" data-en-label="View full figure, Forward roll and feedback">
+        <picture>
+          <source type="image/svg+xml" media="(max-width:740px)" width="354" height="464" srcset="media/rollref-small.svg">
+          <img src="media/rollref.svg" width="960" height="396" loading="lazy" alt="前翻参考姿态与累计转角，另图给出同一拍仿真角度相对参考的偏差。" data-en-alt="Nominal poses and accumulated pitch through a roll, with the difference between simulated and nominal pitch at each step.">
+        </picture>
+      </button>
+      <figcaption><span data-en="The poses follow the reference. The two curves show cumulative pitch and the difference between measured and reference pitch in one simulated roll.">上图给出参考姿态。两条曲线分别显示累计前翻角，以及一次仿真的实际转角相对参考的偏差。</span></figcaption>
+    </figure>
+    <div class="more-links study-reels">
+      <button class="watch-link playback" type="button" data-film="14.12" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#play-tri"/></svg><span data-en="Watch the roll and recovery">看前翻与起身</span></button>
+      <a href="method.html#roll-reference" data-local class="more" data-en="How we track a roll">前翻轨迹与反馈控制</a>
+    </div>
+  </section>
+
+  <section id="training" class="section essay band" aria-labelledby="training-title">
+    <div class="section-title">
+      <p class="eyebrow part-mark"><span class="part-name" lang="zh-CN">专家策略训练</span><span lang="en">Expert Policy Training</span></p>
+      <h2 id="training-title" data-en="What should the feet do during a wave?">同样是挥手，双脚该怎么动？</h2>
+      <p class="lede"><span data-en="At a doorway, TARS should keep its feet planted as it waves. In the corridor, it should keep walking. We use PPO to train two experts in simulation. Both observe the terrain and control all 20 joints. They practice different tasks and earn different rewards.">站在门前问候时，TARS 要稳住双脚。走在廊上招手时，它得继续迈步。我们在仿真中用 PPO 分别训练两位专家。它们都能看到脚下的地形，都控制全身 20 个关节，区别在于练习的任务和获得的奖励。</span></p>
+    </div>
+    <figure class="study" data-diagram="experts">
+      <button class="plate-view" type="button" aria-haspopup="dialog" aria-label="查看大图，行走与表现动作专家" data-en-label="View full figure, Locomotion and expressive motion">
+        <picture>
+          <source type="image/svg+xml" media="(max-width:740px)" width="354" height="790" srcset="media/experts-small.svg">
+          <img src="media/experts.svg" width="960" height="530" loading="lazy" alt="行走专家执行四种步态并上下台阶。表现动作专家执行八种原地动作。浅色轮廓保留动作较早的姿态。" data-en-alt="The locomotion expert walks in four modes and negotiates stairs. The expressive motion expert performs eight stationary skills. Fainter poses show earlier instants.">
+        </picture>
+      </button>
+      <figcaption><span data-en="Fainter silhouettes show earlier poses. Both sequences on the west steps use the same compact gait.">浅色轮廓标出此前的姿态。西门台阶上的两组动作使用同一种紧凑步态。</span></figcaption>
+    </figure>
+    <div class="expert-modes">
+      <div>
+        <h3><span data-en="Locomotion">行走专家</span> <small>GRU</small></h3>
+        <p><span data-en="One policy learns four walking modes. Rewards track planar velocity and yaw rate, swing clearance, contact timing and arm posture. The policy chooses footholds to suit the terrain.">四种模式共用一个行走策略。奖励衡量机身平面速度和转向是否跟上指令，也衡量摆脚净空、触地时机和手臂姿态。落脚位置由策略根据地形选择。</span></p>
+      </div>
+      <div>
+        <h3><span data-en="Expressive motion">表现动作专家</span> <small>MLP</small></h3>
+        <p><span data-en="One feedforward network learns eight stationary skills. A rising and a falling arm pass through the same angle in opposite directions. Rewards track joint angles and velocities, body orientation and height, hand positions and foot placement.">八种原地动作共用一个前馈网络。手臂抬起和放下会经过同一角度，方向却相反。奖励同时跟踪关节角与角速度，兼顾机身姿态、高度、手端位置和双脚落点。</span></p>
+      </div>
+    </div>
+    <div class="more-links"><a href="method.html#rewards" data-local class="more" data-en="Tracking rewards">跟踪奖励</a><a href="method.html#ppo" data-local class="more" data-en="Advantage estimation and PPO">优势估计与 PPO</a><a href="method.html#locomotion" data-local class="more" data-en="Training the experts">专家训练</a><a href="method.html#reward-details" data-local class="more" data-en="All reward terms">奖励明细</a></div>
+  </section>
+
+  <section id="integration" class="section essay" aria-labelledby="integration-title">
+    <div class="section-title">
+      <p class="eyebrow part-mark"><span class="part-name" lang="zh-CN">多技能蒸馏</span><span lang="en">Multi-skill Distillation</span></p>
+      <h2 id="integration-title" data-en="Two experts, one whole-body policy">从两位专家到一个全身策略</h2>
+      <p class="lede"><span data-en="When TARS stops at the door, its arm is still moving. A controller taking over might encounter an unfamiliar pose. We let one student act in simulation. At each step, the command selects a frozen expert to label the state the student actually reaches.">当 TARS 在门前停下，手还在挥。此时若切换控制器，新策略接手的姿态可能很陌生。我们让一个学生在仿真中自己行动，每一拍按指令选出一位冻结的专家，在学生实际到达的状态上给出全身动作。</span></p>
+    </div>
+    <figure class="study" data-diagram="policy">
+      <button class="plate-view" type="button" aria-haspopup="dialog" aria-label="查看大图，在线动作蒸馏" data-en-label="View full figure, Online action distillation">
+        <picture>
+          <source type="image/svg+xml" media="(max-width:740px)" width="354" height="500" srcset="media/policy-small.svg">
+          <img src="media/policy.svg" width="960" height="366" loading="lazy" alt="冻结的两个专家按指令提供一个全身动作标签。学生在仿真中行动，同时从动作误差和任务回报学习。" data-en-alt="The command selects one frozen expert to label all 20 actions. The student acts in simulation and learns from both imitation error and task return.">
+        </picture>
+      </button>
+      <figcaption><span data-en="The student acts in simulation and learns from both the expert’s actions and the rewards it earns.">学生在仿真中行动，同时从专家给出的示范和自己获得的奖励中学习。</span></figcaption>
+    </figure>
+    <div class="bridge">
+      <h3><span class="part-name" lang="zh-CN">技能融合</span><span lang="en">Multi-skill Integration</span></h3>
+      <p><span data-en="How can the student keep its gestures as training shifts to stairs? We freeze a copy of the student to show how it would wave or bow in the same situation. The student can now refine its gait while practicing those familiar gestures. We then fix the whole-body policy and learn a small leg correction for brisk walking on level ground. We deploy the two together as ">随着练习重心转向楼梯，怎样保留已经学会的手势？我们冻结一份学生副本，让学生在调整步态时仍能参照原有的挥手与鞠躬。此后固定全身策略，只为平地快走学习小幅的腿部修正。两者合成一个部署模型 </span><code class="actor-name" translate="no">ours_tars_policy</code><span data-en=".">。</span></p>
+    </div>
+    <figure class="study" data-diagram="evolution">
+      <button class="plate-view" type="button" aria-haspopup="dialog" aria-label="查看大图，从行走到全身控制" data-en-label="View full figure, From walking to whole-body control">
+        <picture>
+          <source type="image/svg+xml" media="(max-width:740px)" width="354" height="656" srcset="media/evolution-small.svg">
+          <img src="media/evolution.svg" width="960" height="380" loading="lazy" alt="两位专家的行为蒸馏到一个学生。地形微调冻结原学生副本。平地快走冻结主干，仅训练腿部修正。最终由一套策略控制十二种模式。" data-en-alt="Two experts transfer their behavior to one student. Terrain training keeps a frozen copy. Brisk walking adds a leg correction to a frozen backbone. One policy handles twelve modes.">
+        </picture>
+      </button>
+      <figcaption><span data-en="The whole body adapts on stairs. The leg correction comes into play only during brisk walking on level ground.">上楼时，全身协同调整步态。只有在平地快走时，腿部修正才会介入。</span></figcaption>
+    </figure>
+    <div class="more-links"><a href="method.html#objective" data-local class="more" data-en="Online distillation">在线蒸馏</a><a href="method.html#terrain" data-local class="more" data-en="Terrain adaptation">地形适应</a><a href="method.html#stride" data-local class="more" data-en="Explore the leg correction">试调腿部修正</a></div>
+  </section>
+
+  <section id="skills" class="section essay soft" aria-labelledby="skills-title">
+    <div class="section-title">
+      <p class="eyebrow" data-en="Skill composition">技能组合</p>
+      <h2 id="skills-title" data-en="Which skills share the policy?">哪些动作共用策略？</h2>
+      <p class="lede"><span data-en="Press ">按 </span><kbd>1</kbd><span data-en=" to wave in place or toggle "> 原地挥手，或在前进时按 </span><kbd>G</kbd><span data-en=" as you walk. Both run the same network. Stop on open, level ground and turn off the wave. Press "> 打招呼，两种情况都运行同一个网络。在开阔平地停下并关闭挥手。按 </span><kbd>B</kbd><span data-en=" to walk on the outer columns with extra contact feedback. During a roll with "> 撑行时，触地反馈会修正策略输出。按 </span><kbd>T</kbd><span data-en=", a dedicated controller takes over, then hands control back to the walking policy."> 前翻时，专用控制器短暂接管，动作结束后再交还给行走策略。</span></p>
+    </div>
+    <figure class="study" data-diagram="skills">
+      <button class="plate-view" type="button" aria-haspopup="dialog" aria-label="查看大图，技能与控制时序" data-en-label="View full figure, Skills and control timing">
+        <picture>
+          <source type="image/svg+xml" media="(max-width:740px)" width="354" height="633" srcset="media/skills-small.svg">
+          <img src="media/skills.svg" width="960" height="450" loading="lazy" alt="四种指令下，策略和专用控制器工作时段的对照。" data-en-alt="Timing of the policy and dedicated controllers for four commands.">
+        </picture>
+      </button>
+      <figcaption><span data-en="Four commands from the same starting point. Blue and ochre bars mark when each controller runs over the next five seconds.">从同一地点分别发出四条指令。蓝色和赭色横条记录接下来五秒内两类控制器的工作时段。</span></figcaption>
+    </figure>
+    <div class="more-links study-reels">
+      <button class="watch-link playback" data-film="0" type="button" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#play-tri"/></svg><span data-en="Walking wave">边走挥手</span></button>
+      <button class="watch-link playback" data-film="22.62" type="button" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#play-tri"/></svg><span data-en="Crutch gait">双柱撑行</span></button>
+      <button class="watch-link playback" data-film="14.12" type="button" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#play-tri"/></svg><span data-en="Roll">前翻</span></button>
+      <a href="method.html#skills" data-local class="more" data-en="Control details">控制细节</a>
+    </div>
+  </section>
+
+  <section id="policy" class="section essay" aria-labelledby="policy-title">
+    <div class="section-title">
+      <p class="eyebrow" data-en="Deployment">交互部署</p>
+      <h2 id="policy-title" data-en="How high is the next step?">下一步有多高？</h2>
+      <p class="lede"><span data-en="Scrub the ascent to see each tread enter the local height map. Every 20 ms the browser combines three frames of body state, the current command and this map into ">拖动时间轴，看看楼梯如何逐排进入机器人脚下的高度图。每隔 20 毫秒，浏览器把最近三帧机体状态、当前指令和这张高度图拼成 </span><span class="symbol"><i>s</i><sub>t</sub> ∈ ℝ<sup>367</sup></span><span data-en=", the input to one whole-body policy.">，送给同一个全身策略。</span></p>
+    </div>
+    <div class="mid"><div class="trace">
+        <div class="lab">
+          <div class="trial">
+            <video id="ascent" preload="none" data-poster="media/climb-sm.webp" playsinline muted disablepictureinpicture width="880" height="440" aria-label="中庭上楼仿真" data-en-label="Climbing the atrium stairs"></video>
+            <span class="trial-name"><i></i><span data-en="Atrium stairs">中庭楼梯</span></span>
+          </div>
+          <div class="scan-pane">
+            <div class="scan-head"><b data-en="Ground height">地形高度</b><span>15 × 9</span></div>
+            <canvas id="grid" width="880" height="500" role="img" aria-label="以机器人朝向为前方的 135 点地面相对高度，深蓝色为高处" data-en-label="Relative ground heights in the robot frame, blue is higher"></canvas>
+            <div class="scale"><span>−1.00 m</span><i></i><span>+0.65 m</span></div>
+          </div>
+        </div>
+        <div class="scrub">
+          <button type="button" class="ring" id="scan-play" aria-label="播放地形采样" data-en-label="Play scan"><svg><use href="#play-tri"/></svg></button>
+          <output for="seek" id="clock">0.00</output><input aria-label="楼梯片段时间" data-en-label="Stair sequence timeline" type="range" min="0" max="209" step="1" value="0" id="seek"><span>8.40 s</span>
+        </div>
+      </div>
+      <p class="figure-note" data-en="Video and terrain come from one ascent in the atrium. The arrow points forward. Darker blue marks higher ground.">画面和地形来自同一次中庭登阶。箭头指向机器人前方，深蓝色表示地面较高。</p></div>
+    <dl class="state-parts">
+      <div><dt><span data-en="Body state">机体状态</span> <small>3 × 71</small></dt><dd><span data-en="Each frame records body motion, gravity direction, the 20 joint angles ">每帧包括机身运动与重力方向、20 个关节角 </span><span class="symbol"><i>q</i><sub>t</sub></span><span data-en=" relative to standing, joint velocities, the previous action and foot contacts."> 相对站姿的偏差、关节角速度、上一拍动作和双足接触。</span></dd></div>
+      <div><dt><span data-en="Command">当前指令</span> <small>19</small></dt><dd><span data-en="Forward, lateral and yaw speeds, a stand flag, a one-hot choice of 12 modes, the sine and cosine of gait phase and motion progress.">前进、侧移与转向速度，站立标记，12 选 1 的模式编码，以及步相的正弦、余弦和动作进度。</span></dd></div>
+      <div><dt><span data-en="Terrain scan">仿真地形</span> <small>15 × 9</small></dt><dd><span data-en="A grid turns with the robot. Downward rays spaced 15 cm apart measure relative heights from 0.6 m behind the body to 1.5 m ahead.">网格随航向转动。仿真器每隔 15 厘米向下投射射线，测量身后 0.6 米至身前 1.5 米范围内的相对高度。</span></dd></div>
+    </dl>
+    <div class="more-links"><a href="method.html#observation" data-local class="more" data-en="How we encode the 367 inputs">367 维输入如何编码</a><a href="method.html#deploy" data-local class="more" data-en="How the browser runs the simulation">浏览器如何运行仿真</a></div>
+  </section>
+
+  <section id="traversal" class="section essay band" aria-labelledby="traversal-title">
+    <div class="section-title">
+      <p class="eyebrow" data-en="Navigation">自主通行</p>
+      <h2 id="traversal-title" data-en="From the west path to Room 314">从西侧步道到 314</h2>
+      <p class="lede"><span data-en="Release the direction keys and press ">松开方向键按 </span><kbd>M</kbd><span data-en=" to follow a route of 24 waypoints. TARS shortens its gait for the stairs, turns at the doorway and pushes with the left elbow. Press the key again to take over.">，导航器沿 24 个路点给出速度与转向指令。TARS 在楼梯前收紧步态，到门前调整侧身角度，用左肘推开门。再按一次，就能接过控制。</span></p>
+    </div>
+    <figure class="study" data-diagram="overview">
+      <button class="plate-view" type="button" aria-haspopup="dialog" aria-label="查看大图，通往 314 的路线" data-en-label="View full figure, Route to Room 314">
+        <picture>
+          <source type="image/svg+xml" media="(max-width:740px)" width="354" height="624" srcset="media/overview-small.svg">
+          <img src="media/overview.svg" width="960" height="496" loading="lazy" alt="路线从西门经中庭和折返梯到达三层的 314 教室。" data-en-alt="The route crosses the atrium and climbs the switchback stair to the third floor.">
+        </picture>
+      </button>
+      <figcaption><span data-en="We varied the initial position and heading on the west path. In simulation, TARS reached Room 314 from all 15 starting poses we tested.">我们沿西侧步道改变起始位置和朝向。仿真中，TARS 从所测的 15 个起始位姿全部抵达 314 教室。</span></figcaption>
+    </figure>
+    <div class="more-links study-reels">
+      <button class="watch-link playback" data-film="94.2" type="button" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#play-tri"/></svg><span data-en="Watch TARS open the door">看左肘推门</span></button>
+      <a href="method.html#route" data-local class="more" data-en="Route and navigation">路线与导航</a>
+    </div>
+  </section>
+
+  <section id="questions" class="section" aria-labelledby="qa">
+    <div class="narrow">
+      <h2 id="qa" data-en="Beyond simulation">走出仿真之前</h2>
+      <p class="limitations"><span data-en="The policy reads relative heights from the simulator. The navigator knows the robot’s pose and how far the door has swung. Our next step is to distill that knowledge into a shared perception model so a physical robot can locate footholds and doors from RGB, depth and proprioception.">当前策略能直接读取仿真地形，导航器也知道自己在哪里、门开了多少。下一步，我们希望把这些信息蒸馏到一个共享感知模型中，让实体机器人借助 RGB、深度图与本体感觉判断落脚点和门的位置。</span></p>
+      <div class="research-links"><a href="method.html#limits" data-local class="more" data-en="Limitations">讨论与局限</a><a href="method.html#references" data-local class="more" data-en="References">参考文献</a></div>
+    </div>
+  </section>
+<section id="demo" class="band section" aria-labelledby="highlights">
+    <div class="wrap heading-row">
+      <h2 id="highlights" data-en="TARS in motion">仿真实录</h2>
+      <a class="watch-link" href="media/motion.mp4" data-film="0"><span data-en="All seven simulations">七段仿真</span><svg><use href="#play-tri"/></svg></a>
+    </div>
+    <div class="rail" tabindex="0" role="region" aria-labelledby="highlights" aria-roledescription="轮播">
+      <article class="slide" data-clip="walk">
+        <h3><span data-en="Walk">行走</span><span data-en="Hold W, then steer with A or D.">W 起步，A 和 D 转向。</span></h3>
+        <button type="button" data-film="0" aria-label="观看行走实录" data-en-label="Watch walking in the full film">
+          <video muted playsinline preload="none" disablepictureinpicture tabindex="-1" width="1600" height="800" data-poster="media/walk.webp"></video>
+        </button>
+      </article>
+      <article class="slide" data-clip="roll">
+        <h3><span data-en="Forward roll">前翻</span><span data-en="Stop on level ground, then press T.">在平地停下，按 T。</span></h3>
+        <button type="button" data-film="14.12" aria-label="观看前翻实录" data-en-label="Watch forward roll in the full film">
+          <video muted playsinline preload="none" disablepictureinpicture tabindex="-1" width="1600" height="800" data-poster="media/roll.webp"></video>
+        </button>
+      </article>
+      <article class="slide" data-clip="climb">
+        <h3><span data-en="Climb">上楼</span><span data-en="Face the stairs and hold Shift + W.">正对楼梯按 Shift + W。</span></h3>
+        <button type="button" data-film="60.3" aria-label="观看上楼实录" data-en-label="Watch stair climbing in the full film">
+          <video muted playsinline preload="none" disablepictureinpicture tabindex="-1" width="1600" height="800" data-poster="media/climb.webp"></video>
+        </button>
+      </article>
+    </div>
+    <div class="rail-tools">
+      <div class="dots" role="group" aria-label="精彩片段" data-en-label="Highlights">
+        <button aria-current="true" type="button" aria-label="行走" data-en-label="Walking"><i></i></button>
+        <button type="button" aria-label="前翻" data-en-label="Forward roll"><i></i></button>
+        <button type="button" aria-label="上楼" data-en-label="Stair climbing"><i></i></button>
+      </div>
+      <button type="button" class="round" id="slide-toggle" aria-label="暂停片段"><svg><use href="#pause-bars"/></svg></button>
+    </div>
+  </section>
+
+  <section id="try" class="section" aria-labelledby="try-title">
+    <div class="section-title">
+      <p class="eyebrow" data-en="Web demo">互动仿真</p>
+      <h2 id="try-title" data-en="Choose a starting point">选择起点</h2>
+      <p class="lede" data-en="Choose a location and use keyboard or touch controls. The simulator UI is in Chinese.">选择地点，再用键盘或触屏操控。</p>
+      <a class="more" id="direct" target="_blank" rel="noopener" href="play/?zone=west_plaza" data-en="Open the demo in a new tab">在新窗口中打开</a>
+    </div>
+    <div class="mid demo-box">
+      <div id="locations" role="group" aria-label="出发点" data-en-label="Starting location">
+          <button type="button" data-zone="west_plaza" data-photo="west" aria-current="true"><span data-en="West walkway">西侧步道</span></button>
+          <button type="button" data-zone="west_stairs" data-photo="porch"><span data-en="Entrance steps">西门台阶</span></button>
+          <button type="button" data-zone="atrium_stair" data-photo="atrium"><span data-en="Atrium stairs">中庭楼梯</span></button>
+          <button type="button" data-zone="classroom_314" data-photo="hall"><span data-en="Room 314 door">314 门前</span></button>
+          </div>
+      <p id="advice" aria-live="polite">按 W 前进，行走时按 G 挥手。</p>
+      <button id="start" type="button" class="spawn">
+        <img data-src="media/place-west.webp" id="preview" width="1280" height="800" alt="西侧步道仿真画面">
+        <span class="cta"><svg><use href="#play-tri"/></svg><span data-en="Start the demo">开始操控</span></span>
+      </button>
+      <div class="more-links"><a class="more" href="play/?story=1" data-en="Walk to 314 on autopilot">自动走到 314</a><a class="more" href="play/?story=1&amp;gait=crutch" data-en="Start with the crutch gait">从撑行开始</a></div>
+      <div class="help">
+      <details><summary data-en="Do I need to install anything?">操控需要下载程序吗？</summary><p data-en="Films play directly on this page. The model, policy and physics engine load when you start the demo. You need WebGL 2. On slower devices, choose the smooth preset in the player.">打开页面即可看实录。点击「开始操控」后，浏览器才会加载模型、策略和物理引擎。互动需要 WebGL 2，设备较慢时可以在菜单里选「流畅」。</p></details>
+      <details><summary data-en="How do I walk, wave and roll?">如何行走、挥手和前翻？</summary><p><span data-en="Use ">用 </span><kbd>W</kbd><span data-en=" and ">、</span><kbd>S</kbd><span data-en=" to move, "> 前后移动，</span><kbd>A</kbd><span data-en=" and ">、</span><kbd>D</kbd><span data-en=" to turn. Toggle "> 转向。按 </span><kbd>G</kbd><span data-en=" to wave as you walk. Stop on clear, level ground and press "> 边走边挥手。在开阔平地停下，按 </span><kbd>T</kbd><span data-en=" to roll. On touchscreens, use the left pad and the action buttons on the right."> 前翻。触屏上用左侧方向盘和右侧动作键。</span></p></details>
+      <details><summary data-en="How do I climb or follow the route?">如何上楼或切换自动导航？</summary><p><span data-en="Face the flight and hold ">正对梯段，按住 </span><kbd>Shift</kbd><span data-en=" + "> + </span><kbd>W</kbd><span data-en=". Release the direction keys to toggle navigation with ">。松开方向键后按 </span><kbd>M</kbd><span data-en=", change the camera with "> 开关自动导航，</span><kbd>V</kbd><span data-en=" and reset with "> 切换视角，</span><kbd>R</kbd><span data-en="."> 复位。</span></p></details>
+      <details><summary data-en="What did the phone record?">实拍覆盖了哪些地方？</summary><p data-en="The phone video follows the west path through the entrance and atrium, up the stairs and along the third-floor corridor to the door of Room 314. Beyond the door, the simulation continues into the classroom.">手机视频从西侧步道拍起，经过西门、中庭、楼梯和三层走廊，止于 314 门外。推门后的教室是仿真场景的延伸。</p></details>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="mid">
+  <a href="#top" class="wordmark" aria-label="TARS comes to PKU 首页" data-en-label="TARS comes to PKU home"><span>TARS</span> <i>comes to</i> <span>PKU</span></a>
+  <a href="method.html" data-local data-en="Technical report">技术报告</a>
+  <a href="play/" data-en="Open demo">进入仿真</a>
+  <a class="back-top" href="#top" data-en="Top ↑">回到顶部 ↑</a>
+</footer>
+<dialog id="player" aria-labelledby="player-title">
+  <div class="player-bar">
+    <h2 id="player-title">TARS · 西侧步道</h2><span id="play-tip"></span>
+    <button id="full" aria-label="全屏" data-en-label="Fullscreen" type="button"><svg><use href="#wide"/></svg></button>
+    <button type="button" id="stop"><svg><use href="#cross"/></svg><span data-en="Exit">退出</span></button>
+  </div>
+  <div id="mount"></div>
+</dialog>
+<dialog id="cinema" aria-labelledby="movie-title">
+  <div class="player-bar">
+    <h2 id="movie-title" data-en="Seven moves in simulation">七段仿真实录</h2>
+    <button id="close-film" type="button" aria-label="关闭实录" data-en-label="Close film"><svg><use href="#cross"/></svg></button>
+  </div>
+  <div class="film-layout">
+    <div class="film-body">
+          <div class="movie">
+            <video id="film" controls playsinline data-poster="media/motion.webp" preload="none" width="1280" height="720" aria-label="七段动作实录，无声，附画面字幕" data-en-label="Seven simulated runs, silent with Chinese captions">
+              <source src="media/motion.mp4" type="video/mp4">
+              <track kind="chapters" src="media/chapters.vtt" srclang="zh" label="动作章节">
+            </video>
+            <button type="button" id="film-play" aria-label="播放实录" data-en-label="Play film" hidden><svg><use href="#play-tri"/></svg></button>
+          </div>
+          <div class="film-meta">
+            <span id="film-counter">01 / 07</span><span data-en="01:58 · Silent">01:58 · 无声</span>
+            <select id="definition" aria-label="影片清晰度" data-en-label="Film resolution">
+              <option value="motion">720p</option><option value="motion-hd">1080p</option>
+            </select>
+            <a download id="film-download" href="media/motion.mp4" aria-label="下载当前清晰度实录" data-en-label="Download film at selected resolution"><svg><use href="#download"/></svg><span data-en="Save">下载</span></a>
+          </div>
+        </div>
+        <div class="chapters" role="group" aria-label="选择实录章节" data-en-label="Select a chapter">
+          <button type="button" data-time="0" aria-current="true"><time>00:00</time><span data-en="Walk, turn and wave">起步、转弯与挥手</span><kbd>W</kbd><kbd>G</kbd></button>
+          <button type="button" data-time="14.12"><time>00:14</time><span data-en="Roll and stand">前翻与落稳</span><kbd>T</kbd></button>
+          <button type="button" data-time="22.62"><time>00:23</time><span data-en="Crutch gait">双外柱换撑</span><kbd>B</kbd></button>
+          <button type="button" data-time="40.64"><time>00:41</time><span data-en="Recover from a pull">侧向拖拽后恢复</span><kbd data-en="Drag">拖拽</kbd></button>
+          <button type="button" data-time="48.88"><time>00:49</time><span data-en="Entrance steps">西门登阶</span><kbd>M</kbd></button>
+          <button type="button" data-time="60.3"><time>01:00</time><span data-en="Up, turn and descend">上楼、转身与下楼</span><kbd>⇧</kbd><kbd>W</kbd></button>
+          <button type="button" data-time="94.2"><time>01:34</time><span data-en="Push through to 314">推门进入 314</span><kbd>W</kbd><kbd>M</kbd></button>
+        </div>
+  </div>
+  <div class="film-action">
+    <span id="film-guide"></span>
+    <button id="try-chapter" type="button"><span data-en="Try this location">从这里操控</span><svg><use href="#arrow"/></svg></button>
+  </div>
+  <p id="film-status" role="status"></p>
+</dialog>
+<dialog id="lightbox" aria-labelledby="lightbox-title">
+  <div class="lightbox-top">
+    <b id="lightbox-title"></b>
+    <button id="close-lightbox" type="button" aria-label="关闭" data-en-label="Close"><svg aria-hidden="true"><use href="#cross"/></svg></button>
+  </div>
+  <div class="pan">
+    <button id="toggle-size" type="button" aria-describedby="zoomed" aria-label="查看细节" data-en-label="Show detail" aria-pressed="false"><img alt="" id="zoomed"></button>
+  </div>
+</dialog>
+</body>
+</html>

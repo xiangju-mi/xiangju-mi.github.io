@@ -1,0 +1,54 @@
+{
+  "schema_version": 3,
+  "project": "pku-314",
+  "actor_id": "ours_tars_policy",
+  "mode": "unified",
+  "ready": true,
+  "obs_dim": 367,
+  "action_dim": 20,
+  "control_hz": 50,
+  "unified_model": "models/tars_unified.onnx",
+  "roll_model": "models/tars_roll.f32",
+  "unified_arch": "gru-256",
+  "contract": {
+    "robot": "configs/robot_v3.json",
+    "robot_sha256": "ebbc9d670e48b32c08dccbfa208027ef12642173a159ccec0a1b0a01ac6b5124",
+    "opset": 17,
+    "dtype": "float32",
+    "inputs": {
+      "obs": [
+        1,
+        367
+      ],
+      "h_in": [
+        1,
+        1,
+        256
+      ]
+    },
+    "outputs": {
+      "action": [
+        1,
+        20
+      ],
+      "h_out": [
+        1,
+        1,
+        256
+      ]
+    },
+    "normalization": "baked",
+    "action_clip": 3,
+    "physics_hz": 250,
+    "decimation": 5,
+    "scope": "20-axis locomotion and expressive modes 0-11. B uses paired-support feedback after ONNX. T uses separate forward-roll feedback."
+  },
+  "files": {
+    "tars_unified.onnx": {
+      "sha256": "6d820448e3c35ca786ac4eb6cc26bdf0a9e12810fc14903ab4f1946aad333793"
+    },
+    "tars_roll.f32": {
+      "sha256": "10831bdf3079c78e00b4c50e6c730bf2b980d48f22979724460fc3d0d567b053"
+    }
+  }
+}
